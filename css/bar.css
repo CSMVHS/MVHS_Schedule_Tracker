@@ -113,19 +113,16 @@ html, body {
 
 .weather-icon.weather-warning {
     color: #facc15;
-    filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.75));
-    animation: weatherWarningFlash 1.1s ease-in-out infinite;
+    animation: weatherWarningFlash 3s ease-in-out infinite;
     cursor: help;
 }
 
 @keyframes weatherWarningFlash {
     0%, 100% {
-        opacity: 1;
-        transform: scale(1);
+        color: #facc15;
     }
     50% {
-        opacity: 0.3;
-        transform: scale(0.94);
+        color: var(--text-color, #ffffff);
     }
 }
 
