@@ -52,10 +52,22 @@ class RemoteManager {
         this.deviceRef = null;
         this.connected = false;
 
-        // Initialize Firebase
-        firebase.initializeApp(CONFIG.FIREBASE);
-        this.db = firebase.database();
-        this.deviceRef = this.db.ref(`devices/${this.id}`);
+        // Initialize Firebase safely so the tracker still runs if loaded completely offline
+        if (typeof firebase !== 'undefined' && firebase && typeof firebase.initializeApp === 'function' && typeof firebase.database === 'function') {
+            try {
+                if (!firebase.apps || firebase.apps.length === 0) {
+                    firebase.initializeApp(CONFIG.FIREBASE);
+                }
+                this.db = firebase.database();
+                this.deviceRef = this.db.ref(`devices/${this.id}`);
+            } catch (e) {
+                console.warn("Firebase initialization failed (offline mode):", e);
+                this.db = null;
+                this.deviceRef = null;
+            }
+        } else {
+            console.warn("Firebase SDK unavailable (offline mode)");
+        }
 
         this.setupBatteryTracking();
         this.setupSync();
@@ -183,6 +195,8 @@ class RemoteManager {
     }
 
     setupSync() {
+        if (!this.db || !this.deviceRef) return;
+
         // Track time drift
         this.db.ref(".info/serverTimeOffset").on("value", (snap) => {
             this.serverOffset = snap.val() || 0;
@@ -448,7 +462,7 @@ class RemoteManager {
     }
 
     updateTotalUptime() {
-        if (!this.connected) return;
+        if (!this.connected || !this.deviceRef) return;
         const now = Date.now();
         const delta = Math.floor((now - this.lastTotalTick) / 1000);
         this.totalUptime += delta;
@@ -461,7 +475,7 @@ class RemoteManager {
     }
 
     updateStatus() {
-        if (!this.connected) return;
+        if (!this.connected || !this.deviceRef || typeof firebase === 'undefined' || !firebase.database) return;
         this.flushActivity();
         const currentUptime = Math.floor((Date.now() - this.sessionStart) / 1000);
         const statusData = {
@@ -535,14 +549,23 @@ class ScheduleTracker {
         this.deviceIdDisplay = document.getElementById("device-id-display");
 
         // Weather, NWS Alert, Snow & Announcement State
+        this.weatherSettingVisible = true;
+        this.hasWeatherData = false;
         this.globalSnowOverride = "auto";
         this.deviceSnowOverride = "global";
+        this.isOwmSnowing = false;
+        this.isNwsSnowAlert = false;
         this.isWeatherSnowing = false;
         this.hasNwsAlert = false;
         this.nwsAlertLabel = "";
         this.lastNwsFetchTs = 0;
         this.lastWeatherCode = null;
         this.lastWeatherIconCode = null;
+        this._weatherIconCycleTimer = null;
+        this._weatherIconSwapTimeout = null;
+        this._weatherIconShowingWarning = false;
+        this._weatherIconCycleKey = "";
+        this._fetchWeatherFn = null;
         this.globalAnnouncement = { enabled: false, text: "" };
         this.deviceAnnouncementMode = "global";
         this.deviceAnnouncementText = "";
@@ -922,6 +945,12 @@ class ScheduleTracker {
                 this._snowLastTs = performance.now();
                 this.updateUI(true);
                 this.scheduleNextTick();
+                if (this._fetchWeatherFn && navigator.onLine !== false) {
+                    const weatherAge = this.lastWeatherFetchTs > 0 ? (Date.now() - this.lastWeatherFetchTs) : Infinity;
+                    if (!this.hasWeatherData || weatherAge >= 600000) {
+                        this._fetchWeatherFn();
+                    }
+                }
             } else {
                 if (this.remote && typeof this.remote.flushActivity === 'function') {
                     this.remote.flushActivity();
@@ -1007,16 +1036,60 @@ class ScheduleTracker {
         });
     }
 
+    isSnowNwsEvent(eventName) {
+        const event = String(eventName || '').toLowerCase();
+        if (!event) return false;
+        return (
+            event.includes('blizzard') ||
+            event.includes('snow squall') ||
+            event.includes('winter storm') ||
+            event.includes('winter weather') ||
+            event.includes('lake effect snow') ||
+            event.includes('snow')
+        );
+    }
+
+    selectWeatherCondition(weatherList) {
+        if (!Array.isArray(weatherList) || weatherList.length === 0) {
+            return { isSnowing: false, code: null, iconCode: null };
+        }
+        const snowEntry = weatherList.find(item => item && typeof item.id === 'number' && item.id >= 600 && item.id < 700);
+        const chosen = snowEntry || weatherList[0];
+        return {
+            isSnowing: !!snowEntry,
+            code: chosen && typeof chosen.id === 'number' ? chosen.id : null,
+            iconCode: chosen && typeof chosen.icon === 'string' ? chosen.icon : null
+        };
+    }
+
+    syncSnowWeatherFlag() {
+        this.isWeatherSnowing = !!(this.isOwmSnowing || this.isNwsSnowAlert);
+    }
+
+    updateWeatherContainerVisibility() {
+        if (!this.weatherContainer) return;
+        const shouldShow = !!(this.weatherSettingVisible && this.hasWeatherData);
+        this.weatherContainer.style.display = shouldShow ? 'inline-flex' : 'none';
+    }
+
     async setupWeather() {
+        const WEATHER_EXPIRE_MS = 1800000; // 30 minutes
         const fetchWeather = async () => {
             if (CONFIG.WEATHER_API_KEY === "YOUR_OPENWEATHERMAP_API_KEY") {
-                if (this.weatherDisplay) this.weatherDisplay.textContent = "72°";
+                if (this.weatherDisplay) {
+                    this.weatherDisplay.textContent = "72°";
+                    this.weatherDisplay.style.display = 'inline-block';
+                }
+                this.hasWeatherData = true;
                 this.lastWeatherCode = null;
                 this.lastWeatherIconCode = null;
-                this.isWeatherSnowing = false;
+                this.isOwmSnowing = false;
+                this.isNwsSnowAlert = false;
                 this.hasNwsAlert = false;
                 this.nwsAlertLabel = "";
                 this.lastWeatherFetchTs = Date.now();
+                this.syncSnowWeatherFlag();
+                this.updateWeatherContainerVisibility();
                 this.updateWeatherIcon();
                 this.updateSnowState();
                 return;
@@ -1031,21 +1104,30 @@ class ScheduleTracker {
                     this.weatherDisplay.textContent = `${Math.round(data.main.temp)}°`;
                     this.weatherDisplay.style.display = 'inline-block';
                     this.lastWeatherFetchTs = Date.now();
+                    this.hasWeatherData = true;
 
-                    const w = Array.isArray(data.weather) && data.weather.length > 0 ? data.weather[0] : null;
-                    this.lastWeatherCode = w && typeof w.id === 'number' ? w.id : null;
-                    this.lastWeatherIconCode = w && typeof w.icon === 'string' ? w.icon : null;
-                    this.isWeatherSnowing = this.lastWeatherCode !== null && this.lastWeatherCode >= 600 && this.lastWeatherCode < 700;
+                    const cond = this.selectWeatherCondition(data.weather);
+                    this.lastWeatherCode = cond.code;
+                    this.lastWeatherIconCode = cond.iconCode;
+                    this.isOwmSnowing = cond.isSnowing;
                 } else {
-                    this.lastWeatherCode = null;
-                    this.lastWeatherIconCode = null;
-                    this.isWeatherSnowing = false;
+                    const hasFreshWeather = this.hasWeatherData && this.lastWeatherFetchTs > 0 && (Date.now() - this.lastWeatherFetchTs <= WEATHER_EXPIRE_MS);
+                    if (!hasFreshWeather) {
+                        this.hasWeatherData = false;
+                        this.lastWeatherCode = null;
+                        this.lastWeatherIconCode = null;
+                        this.isOwmSnowing = false;
+                    }
                 }
             } catch (e) {
-                console.error("Weather fetch failed", e);
-                this.lastWeatherCode = null;
-                this.lastWeatherIconCode = null;
-                this.isWeatherSnowing = false;
+                console.warn("Weather fetch failed", e);
+                const hasFreshWeather = this.hasWeatherData && this.lastWeatherFetchTs > 0 && (Date.now() - this.lastWeatherFetchTs <= WEATHER_EXPIRE_MS);
+                if (!hasFreshWeather) {
+                    this.hasWeatherData = false;
+                    this.lastWeatherCode = null;
+                    this.lastWeatherIconCode = null;
+                    this.isOwmSnowing = false;
+                }
             }
 
             // Query active NWS Warnings and Advisories for the school's coordinates (exclude Watches)
@@ -1061,18 +1143,32 @@ class ScheduleTracker {
                         .map(f => f.properties && f.properties.event)
                         .filter(Boolean)
                         .join(', ');
+                    this.isNwsSnowAlert = activeWarningsOrAdvisories.some(
+                        f => this.isSnowNwsEvent(f && f.properties && f.properties.event)
+                    );
                     this.lastNwsFetchTs = Date.now();
                 }
             } catch (e) {
                 console.warn("NWS alert fetch failed", e);
             }
 
+            this.syncSnowWeatherFlag();
+            this.updateWeatherContainerVisibility();
             this.updateWeatherIcon(this.lastWeatherCode, this.lastWeatherIconCode);
             this.updateSnowState();
         };
 
+        this._fetchWeatherFn = fetchWeather;
+        this.updateWeatherContainerVisibility();
         fetchWeather();
         this.weatherInterval = setInterval(fetchWeather, 600000); // 10 mins
+        window.addEventListener('online', () => {
+            fetchWeather();
+        });
+    }
+
+    getWarningSvg() {
+        return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>`;
     }
 
     getWeatherSvg(code, iconCode) {
@@ -1117,54 +1213,125 @@ class ScheduleTracker {
         return null;
     }
 
-    updateWeatherIcon(code = this.lastWeatherCode, iconCode = this.lastWeatherIconCode) {
-        if (!this.weatherIconEl) return;
-        if (this.hasNwsAlert) {
-            this.weatherIconEl.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>`;
-            this.weatherIconEl.classList.add('weather-warning');
-            this.weatherIconEl.style.display = 'inline-flex';
-            this.weatherIconEl.title = this.nwsAlertLabel ? `Active Weather Alert: ${this.nwsAlertLabel}` : 'Active NWS Weather Warning/Advisory';
-            return;
+    stopWeatherIconCycle() {
+        if (this._weatherIconCycleTimer) {
+            clearInterval(this._weatherIconCycleTimer);
+            this._weatherIconCycleTimer = null;
         }
-
-        this.weatherIconEl.classList.remove('weather-warning');
-        this.weatherIconEl.removeAttribute('title');
-
-        const svg = this.getWeatherSvg(code, iconCode);
-        if (svg) {
-            this.weatherIconEl.innerHTML = svg;
-            this.weatherIconEl.style.display = 'inline-flex';
-        } else {
-            this.weatherIconEl.innerHTML = '';
-            this.weatherIconEl.style.display = 'none';
+        if (this._weatherIconSwapTimeout) {
+            clearTimeout(this._weatherIconSwapTimeout);
+            this._weatherIconSwapTimeout = null;
+        }
+        this._weatherIconCycleKey = "";
+        if (this.weatherIconEl) {
+            this.weatherIconEl.classList.remove('weather-icon-fading');
         }
     }
 
+    renderWeatherIconSlot(showWarning, weatherSvg) {
+        if (!this.weatherIconEl) return;
+        if (showWarning) {
+            this.weatherIconEl.innerHTML = this.getWarningSvg();
+            this.weatherIconEl.classList.add('weather-warning');
+            this.weatherIconEl.style.display = 'inline-flex';
+            this.weatherIconEl.dataset.iconState = 'warning';
+        } else if (weatherSvg) {
+            this.weatherIconEl.innerHTML = weatherSvg;
+            this.weatherIconEl.classList.remove('weather-warning');
+            this.weatherIconEl.style.display = 'inline-flex';
+            this.weatherIconEl.dataset.iconState = 'weather';
+        } else {
+            this.weatherIconEl.innerHTML = '';
+            this.weatherIconEl.classList.remove('weather-warning');
+            this.weatherIconEl.style.display = 'none';
+            delete this.weatherIconEl.dataset.iconState;
+        }
+    }
+
+    updateWeatherIcon(code = this.lastWeatherCode, iconCode = this.lastWeatherIconCode) {
+        if (!this.weatherIconEl) return;
+        const weatherSvg = this.getWeatherSvg(code, iconCode);
+
+        if (this.hasNwsAlert) {
+            const alertTitle = this.nwsAlertLabel
+                ? `Active Weather Alert: ${this.nwsAlertLabel}`
+                : 'Active NWS Weather Warning/Advisory';
+            this.weatherIconEl.title = alertTitle;
+
+            if (weatherSvg) {
+                const cycleKey = `${code}|${iconCode || ''}|${this.nwsAlertLabel}`;
+                if (this._weatherIconCycleTimer && this._weatherIconCycleKey === cycleKey) {
+                    return;
+                }
+
+                this.stopWeatherIconCycle();
+                this._weatherIconCycleKey = cycleKey;
+                this._weatherIconShowingWarning = true;
+                this.renderWeatherIconSlot(true, weatherSvg);
+
+                const swapIcon = () => {
+                    if (!this.hasNwsAlert || !this.weatherIconEl) {
+                        this.stopWeatherIconCycle();
+                        return;
+                    }
+                    const nextShowWarning = !this._weatherIconShowingWarning;
+                    this._weatherIconShowingWarning = nextShowWarning;
+                    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+                    if (reducedMotion) {
+                        this.renderWeatherIconSlot(nextShowWarning, weatherSvg);
+                    } else {
+                        this.weatherIconEl.classList.add('weather-icon-fading');
+                        this._weatherIconSwapTimeout = setTimeout(() => {
+                            this._weatherIconSwapTimeout = null;
+                            if (!this.weatherIconEl || !this.hasNwsAlert) return;
+                            this.renderWeatherIconSlot(nextShowWarning, weatherSvg);
+                            this.weatherIconEl.classList.remove('weather-icon-fading');
+                        }, 220);
+                    }
+                };
+
+                this._weatherIconCycleTimer = setInterval(swapIcon, 3500);
+                return;
+            }
+
+            this.stopWeatherIconCycle();
+            this.renderWeatherIconSlot(true, null);
+            return;
+        }
+
+        this.stopWeatherIconCycle();
+        this.weatherIconEl.removeAttribute('title');
+        this.renderWeatherIconSlot(false, weatherSvg);
+    }
+
     checkWeatherExpiration() {
-        if (!this.weatherDisplay) return;
         const now = Date.now();
         if (this.lastNwsFetchTs > 0 && (now - this.lastNwsFetchTs > 1800000)) {
             this.hasNwsAlert = false;
             this.nwsAlertLabel = "";
+            this.isNwsSnowAlert = false;
             this.lastNwsFetchTs = 0;
+            this.syncSnowWeatherFlag();
             this.updateWeatherIcon();
+            this.updateSnowState();
         }
-        // If weather data is older than 30 minutes (1800000 ms), hide it
+        // If weather data is older than 30 minutes (1800000 ms), hide the entire weather pill
         if (this.lastWeatherFetchTs > 0 && (now - this.lastWeatherFetchTs > 1800000)) {
-            this.weatherDisplay.style.display = 'none';
+            this.hasWeatherData = false;
+            this.lastWeatherFetchTs = 0;
+            this.lastWeatherCode = null;
+            this.lastWeatherIconCode = null;
+            this.isOwmSnowing = false;
             this.hasNwsAlert = false;
             this.nwsAlertLabel = "";
+            this.isNwsSnowAlert = false;
             this.lastNwsFetchTs = 0;
-            if (this.weatherIconEl) {
-                this.weatherIconEl.classList.remove('weather-warning');
-                this.weatherIconEl.removeAttribute('title');
-                this.weatherIconEl.innerHTML = '';
-                this.weatherIconEl.style.display = 'none';
-            }
-            if (this.isWeatherSnowing) {
-                this.isWeatherSnowing = false;
-                this.updateSnowState();
-            }
+            this.stopWeatherIconCycle();
+            this.updateWeatherContainerVisibility();
+            this.updateWeatherIcon();
+            this.syncSnowWeatherFlag();
+            this.updateSnowState();
         }
     }
 
@@ -1809,9 +1976,8 @@ class ScheduleTracker {
     }
 
     setWeatherVisible(visible) {
-        if (this.weatherContainer) {
-            this.weatherContainer.style.display = visible ? 'inline-flex' : 'none';
-        }
+        this.weatherSettingVisible = !!visible;
+        this.updateWeatherContainerVisibility();
     }
 
     setTotalTimeVisible(visible) {

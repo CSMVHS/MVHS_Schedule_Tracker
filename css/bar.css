@@ -103,6 +103,12 @@ html, body {
     width: 1.05em;
     height: 1.05em;
     flex-shrink: 0;
+    opacity: 1;
+    transition: opacity 0.22s ease;
+}
+
+.weather-icon.weather-icon-fading {
+    opacity: 0;
 }
 
 .weather-icon svg {
@@ -113,22 +119,12 @@ html, body {
 
 .weather-icon.weather-warning {
     color: #facc15;
-    animation: weatherWarningFlash 3s ease-in-out infinite;
     cursor: help;
 }
 
-@keyframes weatherWarningFlash {
-    0%, 100% {
-        color: #facc15;
-    }
-    50% {
-        color: var(--text-color, #ffffff);
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
-    .weather-icon.weather-warning {
-        animation: none;
+    .weather-icon {
+        transition: none;
     }
 }
 
