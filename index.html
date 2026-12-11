@@ -43,7 +43,7 @@
                     <span id="weather-display" class="weather-text">--°</span>
                 </div>
             </div>
-            <div id="clock-display" class="top-bar-item header-pill">00:00:00</div>
+            <div id="clock-display" class="top-bar-item header-pill" role="button" tabindex="0">00:00:00</div>
             <div class="right-header-placeholder top-bar-item"></div>
         </header>
 
@@ -90,6 +90,34 @@
             </div>
         </footer>
     </div>
+
+    <!-- Toast Notifications Region -->
+    <div id="toast-region" class="toast-region" role="region" aria-label="Notifications">
+        <div id="clock-mode-toast" class="toast-notification" popover="manual">
+            <span class="toast-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <polyline points="12 7 12 12 15.5 14"></polyline>
+                </svg>
+            </span>
+            <span id="clock-mode-toast-text" class="toast-text"></span>
+            <button
+                type="button"
+                id="clock-mode-toast-close"
+                class="toast-close-btn"
+                popovertarget="clock-mode-toast"
+                popovertargetaction="hide"
+                aria-label="Dismiss notification"
+            >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+    </div>
+    <p class="inclusively-hidden">Screen reader announcements</p>
+    <div id="toast-live-region" class="inclusively-hidden" aria-live="polite" aria-atomic="true"></div>
 
     <!-- Firebase SDK (Compat) -->
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>

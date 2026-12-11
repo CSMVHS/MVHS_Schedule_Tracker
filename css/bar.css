@@ -142,6 +142,16 @@ html, body {
     letter-spacing: 0.02em;
     padding: 0.15em 0.5em;
     border-radius: 1rem;
+    transition: transform 0.15s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+#clock-display:hover {
+    border-color: rgba(255, 255, 255, 0.38);
+}
+
+#clock-display:focus-visible {
+    outline: 2px solid var(--bar-color);
+    outline-offset: 4px;
 }
 
 
@@ -881,5 +891,151 @@ html, body {
 
     .announcement-card {
         padding: 0.5rem 1rem;
+    }
+}
+
+/* Visually Hidden Utility for Screen Readers */
+.inclusively-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Toast Notification (Top Layer Popover) */
+@supports not selector(:popover-open) {
+    [popover]:not(.\:popover-open) {
+        display: none;
+    }
+}
+
+.toast-notification {
+    position: fixed;
+    inset: auto 0 clamp(1.25rem, 4vh, 2.75rem) 0;
+    margin: 0 auto;
+    width: fit-content;
+    max-width: calc(100vw - 1.5rem);
+    min-height: 2.75rem;
+    padding: 0.65rem 0.75rem 0.65rem 1rem;
+    border-radius: 9999px;
+    background: var(--pill-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1.5px solid var(--pill-border);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+    color: var(--text-color);
+    text-shadow: var(--text-shadow);
+    font-family: 'Google Sans Flex', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: clamp(0.95rem, 2.1vmin, 1.35rem);
+    font-weight: 700;
+    line-height: 1.35;
+    align-items: center;
+    gap: 0.65rem;
+    overflow: visible;
+    opacity: 0;
+    transition-property: opacity, transform, display, overlay;
+    transition-duration: 0.25s;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    transition-behavior: allow-discrete;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .toast-notification {
+        transform: translateY(0.75rem) scale(0.96);
+    }
+}
+
+.toast-notification:is(:popover-open, .\:popover-open) {
+    display: flex;
+}
+
+.toast-notification:is(:popover-open, .\:popover-open):where(:not([data-closing])) {
+    opacity: 1;
+
+    @starting-style {
+        opacity: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        transform: translateY(0) scale(1);
+
+        @starting-style {
+            transform: translateY(0.75rem) scale(0.96);
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .toast-notification {
+        transition-duration: 0.1s;
+    }
+}
+
+.toast-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25em;
+    height: 1.25em;
+    flex-shrink: 0;
+    color: var(--bar-color);
+}
+
+.toast-icon svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.toast-text {
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-break: break-word;
+}
+
+.toast-close-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.85em;
+    height: 1.85em;
+    min-width: 28px;
+    min-height: 28px;
+    margin-left: 0.15rem;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text-color);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.toast-close-btn svg {
+    width: 0.85em;
+    height: 0.85em;
+    display: block;
+}
+
+.toast-close-btn:hover {
+    background: rgba(255, 255, 255, 0.22);
+    border-color: rgba(255, 255, 255, 0.25);
+}
+
+.toast-close-btn:focus-visible {
+    outline: 2px solid var(--bar-color);
+    outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+    .toast-notification {
+        border-radius: 1rem;
+        padding: 0.55rem 0.65rem 0.55rem 0.85rem;
     }
 }

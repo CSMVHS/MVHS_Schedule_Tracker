@@ -527,13 +527,37 @@ class ScheduleTracker {
         this.dateContainer = document.getElementById("date-container");
         this.dateDisplay = document.getElementById("date-display");
         this.clockDisplay = document.getElementById("clock-display");
+        this.clockModeToast = document.getElementById("clock-mode-toast");
+        this.clockModeToastText = document.getElementById("clock-mode-toast-text");
+        this.clockModeToastCloseBtn = document.getElementById("clock-mode-toast-close");
+        this.toastLiveRegion = document.getElementById("toast-live-region");
+        this._toastDismissTimer = null;
+        this._toastPausedByFocus = false;
+        this._toastPausedByHover = false;
+        this._toastPriorFocus = null;
+        this._supportsDisplayTransition = undefined;
+
+        this.initToastSystem();
+
         if (this.clockDisplay) {
             this.clockDisplay.style.cursor = 'pointer';
-            this.clockDisplay.title = 'Click to toggle 12/24-hour mode';
-            this.clockDisplay.addEventListener('click', () => {
+            this.updateClockTooltip();
+            const toggleClockMode = () => {
                 this.clock24h = !this.clock24h;
                 localStorage.setItem('mvhs_clock_24h', this.clock24h ? 'true' : 'false');
+                this.updateClockTooltip();
                 this.updateUI(true);
+                const message = this.clock24h
+                    ? 'Switched to 24-hour mode'
+                    : 'Switched to 12-hour mode';
+                this.showClockModeToast(message, this.clockDisplay);
+            };
+            this.clockDisplay.addEventListener('click', toggleClockMode);
+            this.clockDisplay.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    toggleClockMode();
+                }
             });
         }
         this.weatherContainer = document.getElementById("weather-container");
@@ -1970,8 +1994,210 @@ class ScheduleTracker {
         this._lastFittedHeight = h;
     }
 
+    updateClockTooltip() {
+        if (!this.clockDisplay) return;
+        const label = this.clock24h
+            ? '24-hour mode — Click to switch to 12-hour mode'
+            : '12-hour mode — Click to switch to 24-hour mode';
+        this.clockDisplay.title = label;
+        this.clockDisplay.setAttribute('aria-label', label);
+    }
+
+    initToastSystem() {
+        if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
+            import('https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js').catch(() => {});
+        }
+
+        if (!this.clockModeToast) return;
+
+        this.clockModeToast.addEventListener('focusin', () => {
+            this._toastPausedByFocus = true;
+            this.clearToastDismissTimer();
+        });
+
+        this.clockModeToast.addEventListener('focusout', (e) => {
+            if (!this.clockModeToast.contains(e.relatedTarget)) {
+                this._toastPausedByFocus = false;
+                if (this.isClockModeToastOpen()) {
+                    this.scheduleToastDismiss();
+                }
+            }
+        });
+
+        this.clockModeToast.addEventListener('mouseenter', () => {
+            this._toastPausedByHover = true;
+            this.clearToastDismissTimer();
+        });
+
+        this.clockModeToast.addEventListener('mouseleave', () => {
+            this._toastPausedByHover = false;
+            if (this.isClockModeToastOpen()) {
+                this.scheduleToastDismiss();
+            }
+        });
+
+        this.clockModeToast.addEventListener('toggle', (e) => {
+            if (e.newState === 'closed') {
+                this.clearToastDismissTimer();
+                this._toastPausedByFocus = false;
+                this._toastPausedByHover = false;
+            }
+        });
+
+        if (this.clockModeToastCloseBtn) {
+            this.clockModeToastCloseBtn.addEventListener('click', (e) => {
+                const hadFocus = this.clockModeToast.contains(document.activeElement);
+                if (!this.supportsTopLayerExit()) {
+                    e.preventDefault();
+                    this.hideClockModeToast(hadFocus);
+                } else if (hadFocus) {
+                    requestAnimationFrame(() => this.restoreToastFocus());
+                }
+            });
+        }
+    }
+
+    canTransitionDisplay() {
+        if (this._supportsDisplayTransition !== undefined) {
+            return this._supportsDisplayTransition;
+        }
+        if (!window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) {
+            return false;
+        }
+        const probe = document.createElement('div');
+        probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
+        document.body.appendChild(probe);
+        getComputedStyle(probe).display;
+        probe.style.display = 'none';
+        this._supportsDisplayTransition = getComputedStyle(probe).display === 'block';
+        probe.remove();
+        return this._supportsDisplayTransition;
+    }
+
+    supportsTopLayerExit() {
+        return !!(window.CSS?.supports?.('overlay', 'auto') && this.canTransitionDisplay());
+    }
+
+    isClockModeToastOpen() {
+        if (!this.clockModeToast) return false;
+        try {
+            return this.clockModeToast.matches(':popover-open');
+        } catch (e) {
+            return this.clockModeToast.classList.contains(':popover-open');
+        }
+    }
+
+    clearToastDismissTimer() {
+        if (this._toastDismissTimer) {
+            clearTimeout(this._toastDismissTimer);
+            this._toastDismissTimer = null;
+        }
+    }
+
+    scheduleToastDismiss(delayMs = 3000) {
+        this.clearToastDismissTimer();
+        if (this._toastPausedByFocus || this._toastPausedByHover) return;
+        this._toastDismissTimer = setTimeout(() => {
+            if (!this._toastPausedByFocus && !this._toastPausedByHover) {
+                this.hideClockModeToast(false);
+            }
+        }, delayMs);
+    }
+
+    restoreToastFocus() {
+        const target = this._toastPriorFocus && this._toastPriorFocus.isConnected
+            ? this._toastPriorFocus
+            : this.clockDisplay;
+        if (target && typeof target.focus === 'function') {
+            target.focus();
+        }
+    }
+
+    announceToast(message) {
+        if (typeof document.ariaNotify === 'function') {
+            try {
+                document.ariaNotify(message);
+                return;
+            } catch (e) {}
+        }
+        if (this.toastLiveRegion) {
+            this.toastLiveRegion.textContent = '';
+            requestAnimationFrame(() => {
+                if (this.toastLiveRegion) {
+                    this.toastLiveRegion.textContent = message;
+                }
+            });
+        }
+    }
+
+    showClockModeToast(message, triggerEl = null) {
+        if (!this.clockModeToast || !this.clockModeToastText) return;
+
+        // Suppress toast while a full-screen override overlay is open
+        const overrideOverlay = document.getElementById('override-overlay');
+        if (overrideOverlay && getComputedStyle(overrideOverlay).display !== 'none') {
+            return;
+        }
+
+        this._toastPriorFocus = triggerEl || document.activeElement;
+        this.clockModeToast.removeAttribute('data-closing');
+        this.clockModeToastText.textContent = message;
+
+        if (!this.isClockModeToastOpen()) {
+            try {
+                if (typeof this.clockModeToast.showPopover === 'function') {
+                    this.clockModeToast.showPopover();
+                } else {
+                    this.clockModeToast.classList.add(':popover-open');
+                }
+            } catch (e) {
+                this.clockModeToast.classList.add(':popover-open');
+            }
+        }
+
+        this.announceToast(message);
+        this.scheduleToastDismiss(3000);
+    }
+
+    async hideClockModeToast(shouldRestoreFocus = false) {
+        if (!this.clockModeToast || !this.isClockModeToastOpen()) return;
+        this.clearToastDismissTimer();
+
+        const hadFocus = shouldRestoreFocus || this.clockModeToast.contains(document.activeElement);
+
+        if (!this.supportsTopLayerExit()) {
+            this.clockModeToast.setAttribute('data-closing', '');
+            const animations = typeof this.clockModeToast.getAnimations === 'function'
+                ? this.clockModeToast.getAnimations({ subtree: true })
+                : [];
+            if (animations.length > 0) {
+                await Promise.race([
+                    Promise.allSettled(animations.map((a) => a.finished)),
+                    new Promise((r) => setTimeout(r, 1000)),
+                ]);
+            }
+            if (!this.clockModeToast.hasAttribute('data-closing')) return;
+            this.clockModeToast.removeAttribute('data-closing');
+        }
+
+        try {
+            if (typeof this.clockModeToast.hidePopover === 'function') {
+                this.clockModeToast.hidePopover();
+            } else {
+                this.clockModeToast.classList.remove(':popover-open');
+            }
+        } catch (e) {
+            this.clockModeToast.classList.remove(':popover-open');
+        }
+
+        if (hadFocus) {
+            this.restoreToastFocus();
+        }
+    }
+
     setUse24HourClock(enabled) {
         this.clock24h = enabled;
+        this.updateClockTooltip();
         this.updateUI(true);
     }
 
