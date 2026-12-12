@@ -1404,6 +1404,7 @@ class ScheduleTracker {
         }).filter(p => p !== null);
     }
 
+    /*
     getDefaultSchedules(day) {
         let s1 = "", s2 = "";
 
@@ -1443,6 +1444,45 @@ class ScheduleTracker {
                 s1 = "12:00;Weekend;12:01";
                 s2 = "12:00;Weekend;12:01";
             
+        }
+        return [this.parseScheduleString(s1), this.parseScheduleString(s2)];
+    }
+    */
+
+    getDefaultSchedules(day) {
+        let s1 = "", s2 = "";
+
+        switch (day) {
+
+            case 1: // Monday (Dec 14)
+                s1 = "7:00;Good Morning!;7:50,7:50;Homeroom;8:35,8:35;Passing Period;8:40,8:40;Period 1;10:15,10:15;Passing Period;10:25,10:25;Period 2;12:00";
+                s2 = "";
+                break;
+
+            case 2: // Tuesday (Dec 15)
+                s1 = "7:00;Good Morning!;7:50,7:50;Homeroom;8:35,8:35;Passing Period;8:40,8:40;Period 6;10:15,10:15;Passing Period;10:25,10:25;Period 7;12:00";
+                s2 = "";
+                break;
+
+            case 3: // Wednesday (Dec 16)
+                s1 = "7:00;Good Morning!;7:50,7:50;Homeroom;8:35,8:35;Passing Period;8:40,8:40;Period 3;10:15,10:15;Passing Period;10:25,10:25;Period 4;12:00";
+                s2 = "";
+                break;
+
+            case 4: // Thursday (Dec 17)
+                s1 = "7:00;Good Morning!;7:50,7:50;Homeroom;8:35,8:35;Passing Period;8:40,8:40;Period 5;10:15,10:15;Passing Period;10:25,10:25;Homeroom;12:00";
+                s2 = "10:25;Make Up Finals;12:00";
+                break;
+
+            case 5: // Friday (Dec 18 - Winter Break / No School)
+                s1 = "";
+                s2 = "";
+                break;
+
+            default:
+                s1 = "12:00;Weekend;12:01";
+                s2 = "12:00;Weekend;12:01";
+
         }
         return [this.parseScheduleString(s1), this.parseScheduleString(s2)];
     }
