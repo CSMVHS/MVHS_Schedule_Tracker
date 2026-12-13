@@ -45,6 +45,7 @@ html, body {
     pointer-events: none;
     z-index: 1;
     display: none;
+    contain: strict;
 }
 
 .background_container {
@@ -77,7 +78,9 @@ html, body {
     background: var(--pill-bg);
     border-radius: 0.85rem;
     backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     border: 1px solid var(--pill-border);
+    contain: style paint;
 }
 
 .left-header-group {
@@ -238,6 +241,7 @@ html, body {
     background: var(--bar-bg);
     border-radius: clamp(3.25rem, 7.5vh, 6rem);
     overflow: hidden;
+    contain: layout style paint;
     box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.5), 0 4px 15px rgba(0, 0, 0, 0.3);
 }
 
@@ -245,6 +249,7 @@ html, body {
     position: absolute;
     left: 0;
     top: 0;
+    width: 100%;
     height: 100%;
     background-color: var(--bar-color);
     background-image:
@@ -256,12 +261,12 @@ html, body {
             rgba(0, 0, 0, 0.25) 100%
         );
     border-radius: inherit;
-    width: 0%;
-    will-change: width;
+    transform: translate3d(-100%, 0, 0);
+    will-change: transform;
     overflow: hidden;
     contain: paint;
     box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.5), inset 0 -3px 8px rgba(0, 0, 0, 0.35);
-    transition: width 0.3s ease-out;
+    transition: transform 0.3s ease-out;
 }
 
 /* Ripple Animation across the 3D bar */
@@ -316,10 +321,16 @@ html, body {
     transform: translate3d(-120%, 0, 0);
 }
 
-/* Progress Bar Style: Clean Pulse (Efficient Animation) */
-.progress_bar.bar-style-pulse {
-    animation: barPulse 2s ease-in-out infinite alternate;
-    will-change: filter;
+/* Progress Bar Style: Clean Pulse (Compositor-only opacity overlay instead of filter) */
+.progress_bar.bar-style-pulse::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255, 255, 255, 0.14);
+    pointer-events: none;
+    opacity: 0;
+    will-change: opacity;
+    animation: barPulseOpacity 2s ease-in-out infinite alternate;
 }
 
 /* Progress Bar Style: Solid Static */
@@ -328,7 +339,7 @@ html, body {
     display: none !important;
 }
 
-/* Low Performance Mode Override */
+/* Low Performance Mode Override: zero continuous GPU animations */
 .progress_bar.low-perf {
     background-color: var(--bar-color) !important;
     background-image: linear-gradient(to bottom,
@@ -336,8 +347,9 @@ html, body {
         transparent 50%,
         rgba(0, 0, 0, 0.2) 100%
     ) !important;
-    animation: barPulse 3s ease-in-out infinite alternate !important;
-    will-change: filter;
+    animation: none !important;
+    transition: none !important;
+    will-change: auto;
 }
 
 .progress_bar.low-perf::before,
@@ -351,9 +363,9 @@ html, body {
     100% { transform: translate3d(200%, 0, 0); }
 }
 
-@keyframes barPulse {
-    0% { filter: brightness(0.95); }
-    100% { filter: brightness(1.1); }
+@keyframes barPulseOpacity {
+    0% { opacity: 0; }
+    100% { opacity: 1; }
 }
 
 /* Timer Pill - Takes up most of height of progress bar background, keeping same padding on top/bottom as right side */
@@ -384,7 +396,8 @@ html, body {
     cursor: pointer;
     user-select: none;
     -webkit-user-select: none;
-    transition: border 0.3s ease, background 0.3s ease, backdrop-filter 0.3s ease, -webkit-backdrop-filter 0.3s ease, box-shadow 0.3s ease, transform 0.1s ease;
+    contain: style paint;
+    transition: border-color 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease, transform 0.1s ease;
 }
 
 .progress_time:active {
@@ -1037,5 +1050,43 @@ html, body {
     .toast-notification {
         border-radius: 1rem;
         padding: 0.55rem 0.65rem 0.55rem 0.85rem;
+    }
+}
+
+/* TV / Display GPU Optimizations: skip no-op backdrop blur on solid backgrounds */
+body.solid-bg .header-pill,
+body.solid-bg .total-time-remaining,
+body.solid-bg .end-message,
+body.solid-bg .announcement-card {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+/* Low-Perf Mode: remove remaining blur passes and idle float animations */
+body.low-perf-mode .header-pill,
+body.low-perf-mode .total-time-remaining,
+body.low-perf-mode .end-message,
+body.low-perf-mode .announcement-card,
+body.low-perf-mode .progress_time,
+body.low-perf-mode .progress_time.pill-translucent,
+body.low-perf-mode .toast-notification {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+body.low-perf-mode .end-message {
+    animation: none;
+    will-change: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .end-message,
+    .progress_bar.bar-style-glow::after,
+    .progress_bar.bar-style-pulse::after {
+        animation: none;
+        will-change: auto;
+    }
+    .progress_bar {
+        transition: none;
     }
 }

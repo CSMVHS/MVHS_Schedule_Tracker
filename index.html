@@ -5,11 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Schedule Tracker</title>
     <link rel="stylesheet" href="css/bar.css">
-    <link rel="stylesheet" href="css/custom-ui.css">
     <link rel="icon" href="https://www.svgrepo.com/show/316531/calendar-link.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300;1,400;1,500&family=Google+Sans+Flex:opsz,wght@6..144,1..1000&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,400..800&display=swap" rel="stylesheet">
 </head>
 <body>
     <canvas id="snow-canvas" class="snow-canvas" aria-hidden="true"></canvas>
@@ -120,10 +119,16 @@
     <div id="toast-live-region" class="inclusively-hidden" aria-live="polite" aria-atomic="true"></div>
 
     <!-- Firebase SDK (Compat) -->
-    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 
-    <script src="js/custom-ui.js"></script>
-    <script src="js/bar.js"></script>
+    <!-- Modular Application Scripts -->
+    <script defer src="js/config.js"></script>
+    <script defer src="js/schedules.js"></script>
+    <script defer src="js/weather.js"></script>
+    <script defer src="js/snow.js"></script>
+    <script defer src="js/toast.js"></script>
+    <script defer src="js/remote.js"></script>
+    <script defer src="js/tracker.js"></script>
 </body>
 </html>
