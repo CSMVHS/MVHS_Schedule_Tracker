@@ -85,6 +85,10 @@
             </div>
 
             <div class="header-right">
+                <button id="open-schedule-calendar-btn" class="btn-primary btn-sm" type="button" title="Configure daily schedules and future calendar overrides">
+                    <i data-lucide="calendar-days" class="icon-sm"></i>
+                    <span>Schedule Calendar</span>
+                </button>
                 <button id="logout-btn" class="btn-ghost btn-sm" type="button">
                     <i data-lucide="log-out" class="icon-sm"></i>
                     <span>Logout</span>
@@ -584,11 +588,164 @@
         </main>
     </div>
 
+    <!-- Schedule Calendar Modal (Native Dialog) -->
+    <dialog id="schedule-calendar-dialog" class="schedule-dialog" aria-labelledby="schedule-dialog-title" closedby="closerequest">
+        <div class="schedule-dialog-shell">
+            <header class="schedule-dialog-header">
+                <div class="schedule-dialog-title-group">
+                    <h1 id="schedule-dialog-title">Schedule Calendar</h1>
+                    <p class="schedule-dialog-subtitle">Set schedules in advance for specific dates, holidays, or recurring weekday defaults</p>
+                </div>
+                <button type="button" id="close-schedule-dialog-btn" class="btn-ghost btn-xs" aria-label="Close schedule calendar" title="Close">
+                    <i data-lucide="x" class="icon-sm"></i>
+                </button>
+            </header>
+
+            <div class="schedule-dialog-body">
+                <!-- Left Sidebar: Calendar + Weekdays + Presets -->
+                <aside class="schedule-sidebar" aria-label="Date and template selector">
+                    <div class="segmented-control schedule-mode-switch" role="group" aria-label="Schedule target mode">
+                        <button type="button" class="seg-btn active" id="sched-mode-date-btn" data-sched-mode="date" aria-pressed="true">Calendar Dates</button>
+                        <button type="button" class="seg-btn" id="sched-mode-weekday-btn" data-sched-mode="weekday" aria-pressed="false">Weekday Defaults</button>
+                    </div>
+
+                    <!-- Calendar Month Panel -->
+                    <div id="sched-calendar-panel" class="sched-panel-block">
+                        <div class="cal-nav-bar">
+                            <button type="button" id="cal-prev-month-btn" class="btn-ghost btn-xs" aria-label="Previous month">
+                                <i data-lucide="chevron-left" class="icon-xs"></i>
+                            </button>
+                            <span id="cal-month-label" class="cal-month-label">December 2026</span>
+                            <div class="cal-nav-right">
+                                <button type="button" id="cal-today-btn" class="btn-ghost btn-xs">Today</button>
+                                <button type="button" id="cal-next-month-btn" class="btn-ghost btn-xs" aria-label="Next month">
+                                    <i data-lucide="chevron-right" class="icon-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="cal-weekdays-row" aria-hidden="true">
+                            <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+                        </div>
+                        <div id="calendar-grid" class="cal-grid" role="grid" aria-label="Schedule calendar"></div>
+                        <div class="cal-legend">
+                            <span><span class="cal-dot cal-dot-override"></span> Custom Date</span>
+                            <span><span class="cal-dot cal-dot-noschool"></span> No School</span>
+                            <span><span class="cal-dot cal-dot-today"></span> Today</span>
+                        </div>
+                    </div>
+
+                    <!-- Weekday Defaults Panel -->
+                    <div id="sched-weekday-panel" class="sched-panel-block" style="display: none;">
+                        <div class="sched-section-label">Recurring Weekly Schedule</div>
+                        <div id="weekday-defaults-list" class="weekday-list"></div>
+                    </div>
+
+                    <!-- Presets Panel -->
+                    <div class="sched-panel-block">
+                        <div class="sched-section-header">
+                            <span class="sched-section-label">Quick Presets</span>
+                            <button type="button" id="save-as-preset-btn" class="btn-ghost btn-xs" title="Save current editor schedule as a reusable preset">
+                                <i data-lucide="bookmark-plus" class="icon-xs"></i>
+                                <span>Save Preset</span>
+                            </button>
+                        </div>
+                        <div id="schedule-presets-list" class="presets-list"></div>
+                    </div>
+                </aside>
+
+                <!-- Right Pane: Selected Day / Weekday Period Editor -->
+                <section class="schedule-editor-pane" aria-label="Schedule editor">
+                    <div class="sched-editor-header">
+                        <div class="sched-target-info">
+                            <div class="sched-target-title-row">
+                                <h2 id="sched-target-title">Monday, Dec 14, 2026</h2>
+                                <span id="sched-source-badge" class="status-pill">Default</span>
+                            </div>
+                            <div class="sched-meta-inputs">
+                                <input type="text" id="sched-day-label" class="sched-label-input" maxlength="60" placeholder="Optional label (e.g. Finals Day 1, Pep Rally, Winter Break)">
+                                <label class="custom-checkbox sched-noschool-toggle">
+                                    <input type="checkbox" id="sched-no-school-checkbox">
+                                    <span class="checkbox-box"></span>
+                                    <span>No School / Holiday</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="sched-editor-toolbar">
+                        <div class="segmented-control sched-track-switch" role="group" aria-label="Schedule bar track">
+                            <button type="button" class="seg-btn active" id="sched-track-primary-btn" data-track="primary" aria-pressed="true">
+                                Primary Bar (<span id="sched-primary-count">0</span>)
+                            </button>
+                            <button type="button" class="seg-btn" id="sched-track-secondary-btn" data-track="secondary" aria-pressed="false">
+                                Secondary Bar (<span id="sched-secondary-count">0</span>)
+                            </button>
+                        </div>
+
+                        <div class="sched-toolbar-actions">
+                            <button type="button" id="sched-toggle-import-btn" class="btn-ghost btn-xs">
+                                <i data-lucide="file-text" class="icon-xs"></i>
+                                <span>Import / Paste</span>
+                            </button>
+                            <button type="button" id="sched-add-period-btn" class="btn-primary btn-xs">
+                                <i data-lucide="plus" class="icon-xs"></i>
+                                <span>Add Period</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Collapsible Import / Paste Drawer -->
+                    <div id="sched-import-box" class="sched-import-box" style="display: none;">
+                        <p class="sched-import-hint">Paste lines like <code>07:50 - 09:25 | Period 1</code>, legacy <code>7:00;Period 1;8:30,...</code>, or JSON:</p>
+                        <textarea id="sched-import-textarea" rows="4" placeholder="07:00 - 07:50 | Good Morning!&#10;07:50 - 09:25 | Period 1"></textarea>
+                        <div class="sched-import-actions">
+                            <button type="button" id="sched-import-cancel-btn" class="btn-ghost btn-xs">Cancel</button>
+                            <button type="button" id="sched-import-apply-btn" class="btn-primary btn-xs">Parse into Current Track</button>
+                        </div>
+                    </div>
+
+                    <!-- Period Rows -->
+                    <div id="sched-periods-container" class="sched-periods-container">
+                        <div class="sched-periods-head">
+                            <span>Start</span>
+                            <span>End</span>
+                            <span>Period Name</span>
+                            <span class="sr-only">Actions</span>
+                        </div>
+                        <div id="sched-periods-list" class="sched-periods-list"></div>
+                    </div>
+
+                    <div id="sched-editor-summary" class="sched-editor-summary">
+                        <span id="sched-summary-text">0 periods</span>
+                        <span id="sched-validation-msg" class="sched-validation-msg" role="alert"></span>
+                    </div>
+                </section>
+            </div>
+
+            <footer class="schedule-dialog-footer">
+                <div class="sched-footer-left">
+                    <button type="button" id="sched-revert-btn" class="btn-danger-outline btn-sm">
+                        <i data-lucide="undo-2" class="icon-sm"></i>
+                        <span>Clear Override</span>
+                    </button>
+                </div>
+                <div class="sched-footer-right">
+                    <button type="button" id="sched-cancel-btn" class="btn-ghost btn-sm">Close</button>
+                    <button type="button" id="sched-save-btn" class="btn-primary btn-sm">
+                        <i data-lucide="save" class="icon-sm"></i>
+                        <span>Save Schedule</span>
+                    </button>
+                </div>
+            </footer>
+        </div>
+    </dialog>
+
     <!-- Firebase SDK (Compat) -->
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
     <script src="../js/custom-ui.js"></script>
+    <script src="../js/schedule-utils.js"></script>
     <script src="admin.js"></script>
 </body>
 </html>

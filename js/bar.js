@@ -219,6 +219,13 @@ class RemoteManager {
             this.handleNameResetTimestamp(snap.val());
         });
 
+        // Track global custom schedules (weekdays, date overrides, presets)
+        this.db.ref("global/schedules").on("value", (snap) => {
+            if (this.tracker && typeof this.tracker.setGlobalSchedules === 'function') {
+                this.tracker.setGlobalSchedules(snap.val());
+            }
+        });
+
         // Handle connections/disconnections
         const connectedRef = this.db.ref(".info/connected");
         connectedRef.on("value", (snap) => {
@@ -370,7 +377,11 @@ class RemoteManager {
                 const lastHardReload = localStorage.getItem('mvhs_last_hard_reload_ts');
                 if (!lastHardReload || parseInt(lastHardReload) < data.command.ts) {
                     localStorage.setItem('mvhs_last_hard_reload_ts', data.command.ts);
-                    window.location.href = window.location.pathname + '?v=' + Date.now();
+                    if (this.tracker && typeof this.tracker.performHardReload === 'function') {
+                        this.tracker.performHardReload();
+                    } else {
+                        window.location.replace(window.location.pathname + '?v=' + Date.now());
+                    }
                 }
             }
 
@@ -488,10 +499,16 @@ class RemoteManager {
 class ScheduleTracker {
     constructor() {
         document.title = "Schedule Tracker";
-        this.schedules = [];
+        this.schedules = [[], []];
+        this.globalSchedules = null;
         this.weatherInterval = null;
         this.lastWeatherFetchTs = 0;
         this.lastDay = -1;
+        this.lastDateKey = null;
+        this.pageLoadLocalMs = Date.now();
+        this.pageLoadExactMs = this.pageLoadLocalMs;
+        this._autoReloadInProgress = false;
+        this.autoRefreshInterval = null;
         this.timeOffset = 0;
         this.serverOffset = 0;
         this.currentPeriodName = "";
@@ -669,10 +686,16 @@ class ScheduleTracker {
     }
 
     async init() {
+        this.pageLoadLocalMs = Date.now();
+        this.pageLoadExactMs = this.getExactNow().getTime();
         this.setupWeather();
         this.loadSchedules();
         this.loadLocalCustomizations();
         this.startUpdateLoop();
+        if (this.autoRefreshInterval) clearInterval(this.autoRefreshInterval);
+        this.autoRefreshInterval = setInterval(() => {
+            this.checkAutoHardRefresh(this.getExactNow());
+        }, 30000);
     }
 
     setupCustomizeModal() {
@@ -920,6 +943,7 @@ class ScheduleTracker {
         document.addEventListener('visibilitychange', () => {
             if (!document.hidden) {
                 this._snowLastTs = performance.now();
+                this.checkAutoHardRefresh(this.getExactNow());
                 this.updateUI(true);
                 this.scheduleNextTick();
             } else {
@@ -944,9 +968,8 @@ class ScheduleTracker {
             return;
         }
 
-        // Hide on weekends or when there are no scheduled periods
-        const dayOfWeek = now.getDay();
-        if (dayOfWeek === 0 || dayOfWeek === 6 || !this.schedules[0] || this.schedules[0].length === 0) {
+        // Hide when there are no scheduled periods (e.g. weekends, holidays, or empty override)
+        if (!this.schedules[0] || this.schedules[0].length === 0) {
             if (this.lastState.totalTimeVisible !== false) {
                 this.totalTimeContainer.style.display = 'none';
                 this.lastState.totalTimeVisible = false;
@@ -1168,95 +1191,124 @@ class ScheduleTracker {
         }
     }
 
+    setGlobalSchedules(schedulesData) {
+        this.globalSchedules = (schedulesData && typeof schedulesData === 'object') ? schedulesData : null;
+        this.loadSchedules();
+        this.updateUI(true);
+    }
+
     loadSchedules() {
         const now = this.getExactNow();
+        this.lastDay = now.getDay();
+        if (window.ScheduleUtils && typeof window.ScheduleUtils.resolveScheduleForDate === 'function') {
+            this.lastDateKey = window.ScheduleUtils.formatDateKey(now);
+            const resolved = window.ScheduleUtils.resolveScheduleForDate(now, this.globalSchedules);
+            this.schedules = [resolved.primary || [], resolved.secondary || []];
+            return;
+        }
         this.schedules = this.getDefaultSchedules(now.getDay());
     }
 
     parseScheduleString(str) {
-        return str.split(',').map(p => {
-            const parts = p.split(';');
-            if (parts.length === 3) {
-                const colonStart = parts[0].indexOf(':');
-                const startH = parseInt(parts[0].substring(0, colonStart), 10);
-                const startM = parseInt(parts[0].substring(colonStart + 1), 10);
-                const colonEnd = parts[2].indexOf(':');
-                const endH = parseInt(parts[2].substring(0, colonEnd), 10);
-                const endM = parseInt(parts[2].substring(colonEnd + 1), 10);
-                return {
-                    start: parts[0],
-                    name: parts[1],
-                    end: parts[2],
-                    startH,
-                    startM,
-                    endH,
-                    endM
-                };
-            } else if (parts.length === 2) {
-                const colonStart = parts[0].indexOf(':');
-                const startH = parseInt(parts[0].substring(0, colonStart), 10);
-                const startM = parseInt(parts[0].substring(colonStart + 1), 10);
-                const colonEnd = parts[1].indexOf(':');
-                const endH = parseInt(parts[1].substring(0, colonEnd), 10);
-                const endM = parseInt(parts[1].substring(colonEnd + 1), 10);
-                return {
-                    start: parts[0],
-                    name: "Period",
-                    end: parts[1],
-                    startH,
-                    startM,
-                    endH,
-                    endM
-                };
-            }
-            return null;
-        }).filter(p => p !== null);
+        if (window.ScheduleUtils && typeof window.ScheduleUtils.parseScheduleText === 'function') {
+            return window.ScheduleUtils.parseScheduleText(str);
+        }
+        return [];
     }
 
     getDefaultSchedules(day) {
-        let s1 = "", s2 = "";
-
-        switch (day) {
-
-            case 1: // Monday
-                s1 = "7:00;Good Morning!;7:50,7:50;Period 1;9:25,9:25;Passing Period;9:30,9:30;Period 2;11:05,11:05;A Lunch;11:35,11:35;Passing Period;11:40,11:40;Period 3;13:15,13:15;Passing Period;13:20,13:20;Period 4;14:55";
-                s2 = "11:05;Period 3;12:40,12:40;Passing Period;12:45,12:45;B Lunch;13:15";
-                break;
-            
-            case 2: // Tuesday
-                s1 = "7:00;Good Morning!;7:50,7:50;Period 5;9:25,9:25;Homeroom;9:35,9:35;Passing Period;9:40,9:40;SAS (9/10);10:10,10:10;Eagle Time (All);11:00,11:00;Passing Period;11:05,11:05;A Lunch;11:35,11:35;Passing Period;11:40,11:40;Period 6;13:15,13:15;Passing Period;13:20,13:20;Period 7;14:55";
-                s2 = "9:40;Eagle Time (11/12);10:10,11:05;Period 6;12:40,12:40;Passing Period;12:45,12:45;B Lunch;13:15";
-                break;
-            
-            case 3: // Wednesday
-                s1 = "7:00;Good Morning!;7:50,7:50;Period 1;9:25,9:25;Passing Period;9:30,9:30;Period 2;11:05,11:05;A Lunch;11:35,11:35;Passing Period;11:40,11:40;Period 3;13:15,13:15;Passing Period;13:20,13:20;Period 4;14:55";
-                s2 = "11:05;Period 3;12:40,12:40;Passing Period;12:45,12:45;B Lunch;13:15";
-              break;
-            
-            case 4: // Thursday
-                s1 = "7:00;Good Morning!;9:15,9:15;Passing Period;9:20,9:20;Period 5;10:55,10:55;A Lunch;11:35,11:35;Passing Period;11:40,11:40;Period 6;13:15,13:15;Passing Period;13:20,13:20;Period 7;14:55";
-                s2 = "10:55;Passing Period;11:00,11:00;Period 6;12:35,12:35;B Lunch;13:15";
-
-                // s1 = "7:00;Good Morning!;7:50,7:50;Period 5;9:25,9:25;Homeroom;9:35,9:35;Passing Period;9:40,9:40;SAS (9/10);10:10,10:10;Eagle Time (All);11:00,11:00;Passing Period;11:05,11:05;A Lunch;11:35,11:35;Passing Period;11:40,11:40;Period 6;13:15,13:15;Passing Period;13:20,13:20;Period 7;14:55";
-                // s2 = "9:40;Eagle Time (11/12);10:10,11:05;Period 6;12:40,12:40;Passing Period;12:45,12:45;B Lunch;13:15";
-                break;
-            
-            case 5: // Friday
-                s1 = "7:00;Happy Friday!;7:35,7:35;PLC;8:35,8:35;Period 1;9:20,9:20;Passing Period;9:25,9:25;Period 2;10:10,10:10;Passing Period;10:15,10:15;Period 3;11:00,11:00;Passing Period;11:05,11:05;A Lunch;11:35,11:35;Passing Period;11:40,11:40;Period 4;12:25,12:25;Passing Period;12:30,12:30;Period 5;13:15,13:15;Passing Period;13:20,13:20;Period 6;14:05,14:05;Passing Period;14:10,14:10;Period 7;14:55";
-                s2 = "11:05;Period 4;11:50,11:50;Passing Period;11:55,11:55;B Lunch;12:25";
-                
-                // s1 = "7:30;Happy Friday!;8:30,8:30;Passing Period;8:35,8:35;Period 1;9:55,9:55;Passing Period;10:00,10:00;Period 2;11:20,11:20;A Lunch;12:05,12:05;Passing Period;12:10,12:10;Period 3;13:30,13:30;Passing Period;13:35,13:35;Period 4;14:55";
-                // s2 = "11:20;Passing Period;11:25,11:25;Period 3;12:45,12:45;Passing Period;12:50,12:50;B Lunch;13:30";
-                
-                break;
-            
-            
-            default:
-                s1 = "12:00;Weekend;12:01";
-                s2 = "12:00;Weekend;12:01";
-            
+        if (window.ScheduleUtils && typeof window.ScheduleUtils.getBuiltinWeekdaySchedule === 'function') {
+            const resolved = window.ScheduleUtils.getBuiltinWeekdaySchedule(day);
+            return [resolved.primary || [], resolved.secondary || []];
         }
-        return [this.parseScheduleString(s1), this.parseScheduleString(s2)];
+        return [[], []];
+    }
+
+    /**
+     * Automatically hard-refresh daily at 7:15 AM and 3:15 PM to pull updated code/assets.
+     * Uses localStorage slot tracking + pageLoadExactMs guard to prevent reload loops.
+     */
+    checkAutoHardRefresh(now) {
+        if (this._autoReloadInProgress) return;
+        if (!now || Number.isNaN(now.getTime())) return;
+        if (Date.now() - this.pageLoadLocalMs < 10000) return;
+
+        const year = now.getFullYear();
+        const month = now.getMonth();
+        const day = now.getDate();
+        const dateKey = window.ScheduleUtils
+            ? window.ScheduleUtils.formatDateKey(now)
+            : `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
+        const slots = [
+            { h: 7, m: 15, id: '07:15' },
+            { h: 15, m: 15, id: '15:15' }
+        ];
+
+        const nowMs = now.getTime();
+        let lastSlot = null;
+        try {
+            lastSlot = localStorage.getItem('mvhs_last_auto_refresh_slot');
+        } catch (e) {}
+
+        for (let i = 0; i < slots.length; i++) {
+            const slot = slots[i];
+            const slotMs = new Date(year, month, day, slot.h, slot.m, 0, 0).getTime();
+            const slotKey = `${dateKey}_${slot.id}`;
+            const withinWindow = nowMs >= slotMs && nowMs < (slotMs + 60 * 60 * 1000);
+            const loadedBeforeSlot = this.pageLoadExactMs < slotMs;
+
+            if (withinWindow && loadedBeforeSlot && lastSlot !== slotKey) {
+                try {
+                    localStorage.setItem('mvhs_last_auto_refresh_slot', slotKey);
+                } catch (e) {}
+                this.performHardReload();
+                return;
+            }
+        }
+    }
+
+    async performHardReload() {
+        if (this._autoReloadInProgress) return;
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+
+        this._autoReloadInProgress = true;
+        const cacheBustUrl = `${window.location.pathname}?v=${Date.now()}`;
+
+        try {
+            const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timeoutId = controller ? setTimeout(() => controller.abort(), 4000) : null;
+
+            const fetchOpts = {
+                cache: 'reload',
+                signal: controller ? controller.signal : undefined
+            };
+
+            // Verify network reachability on the document first so we never reload into an offline error page
+            const docRes = await fetch(cacheBustUrl, fetchOpts);
+            if (!docRes || !docRes.ok) {
+                if (timeoutId) clearTimeout(timeoutId);
+                this._autoReloadInProgress = false;
+                return;
+            }
+
+            // Warm/refresh local CSS and JS assets in HTTP cache before navigating
+            const assets = [
+                'css/bar.css',
+                'css/custom-ui.css',
+                'js/custom-ui.js',
+                'js/schedule-utils.js',
+                'js/bar.js'
+            ];
+            await Promise.allSettled(assets.map(asset => fetch(asset, fetchOpts)));
+            if (timeoutId) clearTimeout(timeoutId);
+        } catch (e) {
+            // If offline or aborted, skip reload to keep display running
+            this._autoReloadInProgress = false;
+            return;
+        }
+
+        window.location.replace(cacheBustUrl);
     }
 
     parseTime(timeStr, baseDate) {
@@ -1314,10 +1366,15 @@ class ScheduleTracker {
         const now = this.getExactNow();
         this.checkWeatherExpiration();
 
-        if (now.getDay() !== this.lastDay) {
+        const currentDateKey = window.ScheduleUtils
+            ? window.ScheduleUtils.formatDateKey(now)
+            : `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+        if (currentDateKey !== this.lastDateKey || now.getDay() !== this.lastDay) {
+            this.lastDateKey = currentDateKey;
             this.lastDay = now.getDay();
             this.loadSchedules();
         }
+        this.checkAutoHardRefresh(now);
 
         // 1. Date with Day of Week (e.g. Mon Sep 14)
         if (this.dateDisplay) {

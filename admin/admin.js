@@ -273,6 +273,7 @@ function initDashboard() {
     if (adminDashboard) adminDashboard.style.display = 'flex';
 
     setupGlobalControlsToggle();
+    setupScheduleCalendar(db);
 
     // Render static dashboard icons once and initialize custom selects/color pickers
     if (window.lucide) {
@@ -1312,6 +1313,8 @@ if (inspectorBackBtn) {
 }
 
 document.addEventListener('keydown', (e) => {
+    const schedDialog = document.getElementById('schedule-calendar-dialog');
+    if (schedDialog && schedDialog.open) return;
     if (e.key === 'Escape' && currentDeviceId) {
         if (document.querySelector('.custom-dropdown-container.open, .custom-picker-popover')) {
             return;
@@ -1422,3 +1425,750 @@ document.getElementById('logout-btn').onclick = () => {
         window.location.reload();
     });
 };
+
+// ============================================================================
+// Schedule Calendar & Period Editor
+// ============================================================================
+function setupScheduleCalendar(db) {
+    const dialog = document.getElementById('schedule-calendar-dialog');
+    const openBtn = document.getElementById('open-schedule-calendar-btn');
+    if (!dialog || !openBtn || !window.ScheduleUtils) return;
+
+    const SU = window.ScheduleUtils;
+    const closeBtn = document.getElementById('close-schedule-dialog-btn');
+    const cancelBtn = document.getElementById('sched-cancel-btn');
+    const saveBtn = document.getElementById('sched-save-btn');
+    const revertBtn = document.getElementById('sched-revert-btn');
+
+    const modeDateBtn = document.getElementById('sched-mode-date-btn');
+    const modeWeekdayBtn = document.getElementById('sched-mode-weekday-btn');
+    const calendarPanel = document.getElementById('sched-calendar-panel');
+    const weekdayPanel = document.getElementById('sched-weekday-panel');
+
+    const calMonthLabel = document.getElementById('cal-month-label');
+    const calPrevBtn = document.getElementById('cal-prev-month-btn');
+    const calNextBtn = document.getElementById('cal-next-month-btn');
+    const calTodayBtn = document.getElementById('cal-today-btn');
+    const calGrid = document.getElementById('calendar-grid');
+    const weekdayListEl = document.getElementById('weekday-defaults-list');
+    const presetsListEl = document.getElementById('schedule-presets-list');
+    const savePresetBtn = document.getElementById('save-as-preset-btn');
+
+    const targetTitleEl = document.getElementById('sched-target-title');
+    const sourceBadgeEl = document.getElementById('sched-source-badge');
+    const dayLabelInput = document.getElementById('sched-day-label');
+    const noSchoolCheckbox = document.getElementById('sched-no-school-checkbox');
+
+    const trackPrimaryBtn = document.getElementById('sched-track-primary-btn');
+    const trackSecondaryBtn = document.getElementById('sched-track-secondary-btn');
+    const primaryCountEl = document.getElementById('sched-primary-count');
+    const secondaryCountEl = document.getElementById('sched-secondary-count');
+
+    const toggleImportBtn = document.getElementById('sched-toggle-import-btn');
+    const importBox = document.getElementById('sched-import-box');
+    const importTextarea = document.getElementById('sched-import-textarea');
+    const importCancelBtn = document.getElementById('sched-import-cancel-btn');
+    const importApplyBtn = document.getElementById('sched-import-apply-btn');
+    const addPeriodBtn = document.getElementById('sched-add-period-btn');
+
+    const periodsListEl = document.getElementById('sched-periods-list');
+    const summaryTextEl = document.getElementById('sched-summary-text');
+    const validationMsgEl = document.getElementById('sched-validation-msg');
+
+    const today = new Date();
+    let globalSchedules = { weekdays: {}, dates: {}, presets: {} };
+    let mode = 'date'; // 'date' | 'weekday'
+    let viewYear = today.getFullYear();
+    let viewMonth = today.getMonth();
+    let selectedDateKey = SU.formatDateKey(today);
+    let selectedWeekday = (today.getDay() >= 1 && today.getDay() <= 5) ? today.getDay() : 1;
+    let activeTrack = 'primary'; // 'primary' | 'secondary'
+    let isDirty = false;
+
+    let draft = {
+        label: '',
+        isNoSchool: false,
+        primary: [],
+        secondary: []
+    };
+
+    const markDirty = (dirty = true) => {
+        isDirty = dirty;
+        if (saveBtn) {
+            saveBtn.disabled = false;
+        }
+    };
+
+    const confirmDiscardIfDirty = () => {
+        if (!isDirty) return true;
+        return confirm('You have unsaved schedule changes. Discard them?');
+    };
+
+    const loadTargetIntoDraft = () => {
+        if (mode === 'date') {
+            const resolved = SU.resolveScheduleForDate(selectedDateKey, globalSchedules);
+            draft = {
+                label: resolved.label || '',
+                isNoSchool: !!resolved.isNoSchool,
+                primary: (resolved.primary || []).map(p => ({ start: p.start, end: p.end, name: p.name })),
+                secondary: (resolved.secondary || []).map(p => ({ start: p.start, end: p.end, name: p.name }))
+            };
+        } else {
+            const wkMap = globalSchedules.weekdays || {};
+            const customWk = wkMap[String(selectedWeekday)];
+            const entry = customWk ? SU.normalizeScheduleEntry(customWk) : SU.getBuiltinWeekdaySchedule(selectedWeekday);
+            draft = {
+                label: entry.label || SU.WEEKDAY_NAMES[selectedWeekday],
+                isNoSchool: !!entry.isNoSchool,
+                primary: (entry.primary || []).map(p => ({ start: p.start, end: p.end, name: p.name })),
+                secondary: (entry.secondary || []).map(p => ({ start: p.start, end: p.end, name: p.name }))
+            };
+        }
+        isDirty = false;
+        renderEditor();
+    };
+
+    const renderCalendar = () => {
+        if (!calGrid) return;
+        const monthDate = new Date(viewYear, viewMonth, 1);
+        if (calMonthLabel) {
+            calMonthLabel.textContent = monthDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+        }
+
+        const firstDayOfWeek = monthDate.getDay();
+        const gridStart = new Date(viewYear, viewMonth, 1 - firstDayOfWeek);
+        const todayKey = SU.formatDateKey(new Date());
+        const datesMap = globalSchedules.dates || {};
+
+        const fragment = document.createDocumentFragment();
+        for (let i = 0; i < 42; i++) {
+            const cellDate = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
+            const cellKey = SU.formatDateKey(cellDate);
+            const isOutside = cellDate.getMonth() !== viewMonth;
+            const isWeekend = cellDate.getDay() === 0 || cellDate.getDay() === 6;
+            const isToday = cellKey === todayKey;
+            const isSelected = mode === 'date' && cellKey === selectedDateKey;
+            const override = datesMap[cellKey];
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'cal-day-btn';
+            if (isOutside) btn.classList.add('is-outside');
+            if (isWeekend) btn.classList.add('is-weekend');
+            if (isToday) btn.classList.add('is-today');
+            if (isSelected) btn.classList.add('is-selected');
+            btn.dataset.dateKey = cellKey;
+            btn.setAttribute('aria-label', cellDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }));
+
+            const numSpan = document.createElement('span');
+            numSpan.textContent = String(cellDate.getDate());
+            btn.appendChild(numSpan);
+
+            const dotsDiv = document.createElement('div');
+            dotsDiv.className = 'cal-day-dots';
+            if (override) {
+                const dot = document.createElement('span');
+                const norm = SU.normalizeScheduleEntry(override);
+                const emptyOverride = norm.isNoSchool || (norm.primary.length === 0 && norm.secondary.length === 0);
+                dot.className = emptyOverride ? 'cal-dot cal-dot-noschool' : 'cal-dot cal-dot-override';
+                btn.title = norm.label || (emptyOverride ? 'No School Override' : 'Custom Schedule Override');
+                dotsDiv.appendChild(dot);
+            }
+            btn.appendChild(dotsDiv);
+
+            btn.addEventListener('click', () => {
+                if (cellKey === selectedDateKey && mode === 'date') return;
+                if (!confirmDiscardIfDirty()) return;
+                mode = 'date';
+                selectedDateKey = cellKey;
+                viewYear = cellDate.getFullYear();
+                viewMonth = cellDate.getMonth();
+                syncModeUI();
+                loadTargetIntoDraft();
+                renderCalendar();
+            });
+
+            fragment.appendChild(btn);
+        }
+
+        calGrid.replaceChildren(fragment);
+    };
+
+    const renderWeekdayDefaults = () => {
+        if (!weekdayListEl) return;
+        const wkMap = globalSchedules.weekdays || {};
+        const fragment = document.createDocumentFragment();
+
+        for (let d = 1; d <= 5; d++) {
+            const isCustom = !!wkMap[String(d)];
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'weekday-row-btn';
+            if (mode === 'weekday' && selectedWeekday === d) {
+                btn.classList.add('is-selected');
+            }
+
+            const nameSpan = document.createElement('span');
+            nameSpan.textContent = SU.WEEKDAY_NAMES[d];
+
+            const badge = document.createElement('span');
+            badge.className = isCustom ? 'weekday-badge is-custom' : 'weekday-badge';
+            badge.textContent = isCustom ? 'Custom Default' : 'Built-in';
+
+            btn.appendChild(nameSpan);
+            btn.appendChild(badge);
+
+            btn.addEventListener('click', () => {
+                if (mode === 'weekday' && selectedWeekday === d) return;
+                if (!confirmDiscardIfDirty()) return;
+                mode = 'weekday';
+                selectedWeekday = d;
+                syncModeUI();
+                renderWeekdayDefaults();
+                loadTargetIntoDraft();
+            });
+
+            fragment.appendChild(btn);
+        }
+
+        weekdayListEl.replaceChildren(fragment);
+    };
+
+    const renderPresets = () => {
+        if (!presetsListEl) return;
+        const customPresets = globalSchedules.presets || {};
+        const fragment = document.createDocumentFragment();
+
+        const appendPresetItem = (id, preset, isCustom) => {
+            const row = document.createElement('div');
+            row.className = 'preset-item';
+
+            const nameSpan = document.createElement('span');
+            nameSpan.className = 'preset-item-name';
+            nameSpan.textContent = preset.label || preset.name || 'Preset';
+            nameSpan.title = nameSpan.textContent;
+
+            const actions = document.createElement('div');
+            actions.className = 'preset-item-actions';
+
+            const applyBtn = document.createElement('button');
+            applyBtn.type = 'button';
+            applyBtn.className = 'btn-ghost btn-xs';
+            applyBtn.textContent = 'Apply';
+            applyBtn.addEventListener('click', () => {
+                const norm = SU.normalizeScheduleEntry(preset);
+                draft.label = norm.label || preset.name || '';
+                draft.isNoSchool = !!norm.isNoSchool;
+                draft.primary = norm.primary.map(p => ({ start: p.start, end: p.end, name: p.name }));
+                draft.secondary = norm.secondary.map(p => ({ start: p.start, end: p.end, name: p.name }));
+                markDirty(true);
+                renderEditor();
+                showToast(`Applied preset "${nameSpan.textContent}" (click Save to publish)`);
+            });
+            actions.appendChild(applyBtn);
+
+            if (isCustom) {
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'btn-danger-outline btn-xs';
+                delBtn.textContent = '×';
+                delBtn.title = 'Delete custom preset';
+                delBtn.addEventListener('click', () => {
+                    if (!confirm(`Delete preset "${nameSpan.textContent}"?`)) return;
+                    db.ref(`global/schedules/presets/${id}`).remove()
+                        .then(() => showToast('Preset deleted'))
+                        .catch(err => showToast('Error: ' + err.message, 'error'));
+                });
+                actions.appendChild(delBtn);
+            }
+
+            row.appendChild(nameSpan);
+            row.appendChild(actions);
+            fragment.appendChild(row);
+        };
+
+        SU.BUILTIN_PRESETS.forEach(p => appendPresetItem(p.id, p, false));
+        Object.keys(customPresets).forEach(id => {
+            if (customPresets[id]) {
+                appendPresetItem(id, customPresets[id], true);
+            }
+        });
+
+        presetsListEl.replaceChildren(fragment);
+    };
+
+    const syncModeUI = () => {
+        if (modeDateBtn) {
+            modeDateBtn.classList.toggle('active', mode === 'date');
+            modeDateBtn.setAttribute('aria-pressed', mode === 'date' ? 'true' : 'false');
+        }
+        if (modeWeekdayBtn) {
+            modeWeekdayBtn.classList.toggle('active', mode === 'weekday');
+            modeWeekdayBtn.setAttribute('aria-pressed', mode === 'weekday' ? 'true' : 'false');
+        }
+        if (calendarPanel) calendarPanel.style.display = mode === 'date' ? 'flex' : 'none';
+        if (weekdayPanel) weekdayPanel.style.display = mode === 'weekday' ? 'flex' : 'none';
+    };
+
+    const validateDraftPeriods = () => {
+        const errors = [];
+        ['primary', 'secondary'].forEach(track => {
+            const list = draft[track] || [];
+            list.forEach((p, idx) => {
+                const sMin = SU.parseTimeToMinutes(p.start);
+                const eMin = SU.parseTimeToMinutes(p.end);
+                if (sMin === null || eMin === null) {
+                    errors.push(`${track === 'primary' ? 'Primary' : 'Secondary'} row ${idx + 1}: invalid time`);
+                } else if (sMin >= eMin) {
+                    errors.push(`${track === 'primary' ? 'Primary' : 'Secondary'} row ${idx + 1}: start must be before end`);
+                }
+            });
+        });
+        return errors;
+    };
+
+    const updateSummaryBar = () => {
+        const errors = validateDraftPeriods();
+        if (validationMsgEl) {
+            validationMsgEl.textContent = errors.length > 0 ? errors[0] : '';
+        }
+        if (summaryTextEl) {
+            if (draft.isNoSchool || (draft.primary.length === 0 && draft.secondary.length === 0)) {
+                summaryTextEl.textContent = 'No School / Empty Schedule';
+            } else {
+                const validPrimary = SU.normalizePeriodList(draft.primary);
+                if (validPrimary.length > 0) {
+                    const first = validPrimary[0];
+                    const last = validPrimary[validPrimary.length - 1];
+                    summaryTextEl.textContent = `${SU.formatMinutes12(first.startMin)} – ${SU.formatMinutes12(last.endMin)} · ${draft.primary.length} primary, ${draft.secondary.length} secondary`;
+                } else {
+                    summaryTextEl.textContent = `${draft.primary.length} primary, ${draft.secondary.length} secondary`;
+                }
+            }
+        }
+    };
+
+    const renderPeriodsList = () => {
+        if (!periodsListEl) return;
+        const list = draft[activeTrack] || [];
+
+        if (primaryCountEl) primaryCountEl.textContent = String(draft.primary.length);
+        if (secondaryCountEl) secondaryCountEl.textContent = String(draft.secondary.length);
+
+        if (trackPrimaryBtn) {
+            trackPrimaryBtn.classList.toggle('active', activeTrack === 'primary');
+            trackPrimaryBtn.setAttribute('aria-pressed', activeTrack === 'primary' ? 'true' : 'false');
+        }
+        if (trackSecondaryBtn) {
+            trackSecondaryBtn.classList.toggle('active', activeTrack === 'secondary');
+            trackSecondaryBtn.setAttribute('aria-pressed', activeTrack === 'secondary' ? 'true' : 'false');
+        }
+
+        if (list.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'sched-empty-periods';
+            empty.textContent = draft.isNoSchool
+                ? 'Marked as No School / Holiday. Displays will show "Have a great day!".'
+                : `No periods on ${activeTrack} bar. Click "+ Add Period" to add one.`;
+            periodsListEl.replaceChildren(empty);
+            updateSummaryBar();
+            return;
+        }
+
+        const fragment = document.createDocumentFragment();
+        list.forEach((period, idx) => {
+            const row = document.createElement('div');
+            row.className = 'sched-period-row';
+
+            const sMin = SU.parseTimeToMinutes(period.start);
+            const eMin = SU.parseTimeToMinutes(period.end);
+            if (sMin === null || eMin === null || sMin >= eMin) {
+                row.classList.add('is-invalid');
+            }
+
+            const startInput = document.createElement('input');
+            startInput.type = 'time';
+            startInput.step = '60';
+            startInput.value = period.start || '';
+            startInput.setAttribute('aria-label', `Period ${idx + 1} start time`);
+            startInput.addEventListener('change', () => {
+                period.start = startInput.value;
+                markDirty(true);
+                const validRow = SU.parseTimeToMinutes(period.start) !== null &&
+                    SU.parseTimeToMinutes(period.end) !== null &&
+                    SU.parseTimeToMinutes(period.start) < SU.parseTimeToMinutes(period.end);
+                row.classList.toggle('is-invalid', !validRow);
+                updateSummaryBar();
+            });
+
+            const endInput = document.createElement('input');
+            endInput.type = 'time';
+            endInput.step = '60';
+            endInput.value = period.end || '';
+            endInput.setAttribute('aria-label', `Period ${idx + 1} end time`);
+            endInput.addEventListener('change', () => {
+                period.end = endInput.value;
+                markDirty(true);
+                const validRow = SU.parseTimeToMinutes(period.start) !== null &&
+                    SU.parseTimeToMinutes(period.end) !== null &&
+                    SU.parseTimeToMinutes(period.start) < SU.parseTimeToMinutes(period.end);
+                row.classList.toggle('is-invalid', !validRow);
+                updateSummaryBar();
+            });
+
+            const nameInput = document.createElement('input');
+            nameInput.type = 'text';
+            nameInput.value = period.name || '';
+            nameInput.placeholder = 'Period Name (e.g. Period 1)';
+            nameInput.setAttribute('aria-label', `Period ${idx + 1} name`);
+            nameInput.addEventListener('input', () => {
+                period.name = nameInput.value;
+                markDirty(true);
+            });
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'btn-danger-outline btn-xs';
+            delBtn.title = 'Remove period';
+            delBtn.setAttribute('aria-label', `Remove period ${idx + 1}`);
+            delBtn.textContent = '×';
+            delBtn.addEventListener('click', () => {
+                list.splice(idx, 1);
+                markDirty(true);
+                renderPeriodsList();
+            });
+
+            row.appendChild(startInput);
+            row.appendChild(endInput);
+            row.appendChild(nameInput);
+            row.appendChild(delBtn);
+            fragment.appendChild(row);
+        });
+
+        periodsListEl.replaceChildren(fragment);
+        updateSummaryBar();
+    };
+
+    const renderEditor = () => {
+        const datesMap = globalSchedules.dates || {};
+        const wkMap = globalSchedules.weekdays || {};
+
+        if (mode === 'date') {
+            const d = SU.parseDateKey(selectedDateKey) || new Date();
+            if (targetTitleEl) {
+                targetTitleEl.textContent = d.toLocaleDateString('en-US', {
+                    weekday: 'long',
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric'
+                });
+            }
+            const hasDateOverride = Object.prototype.hasOwnProperty.call(datesMap, selectedDateKey);
+            const hasWkOverride = Object.prototype.hasOwnProperty.call(wkMap, String(d.getDay()));
+            if (sourceBadgeEl) {
+                if (hasDateOverride) {
+                    sourceBadgeEl.textContent = draft.isNoSchool ? 'No School Override' : 'Custom Date Override';
+                    sourceBadgeEl.className = 'status-pill status-inactive';
+                } else if (hasWkOverride) {
+                    sourceBadgeEl.textContent = `Using ${SU.WEEKDAY_NAMES[d.getDay()]} Custom Default`;
+                    sourceBadgeEl.className = 'status-pill status-online';
+                } else {
+                    sourceBadgeEl.textContent = `Using ${SU.WEEKDAY_NAMES[d.getDay()]} Built-in`;
+                    sourceBadgeEl.className = 'status-pill';
+                }
+            }
+            if (revertBtn) {
+                revertBtn.disabled = !hasDateOverride;
+                revertBtn.querySelector('span').textContent = 'Clear Date Override';
+            }
+        } else {
+            if (targetTitleEl) {
+                targetTitleEl.textContent = `Recurring ${SU.WEEKDAY_NAMES[selectedWeekday]} Default`;
+            }
+            const hasWkOverride = Object.prototype.hasOwnProperty.call(wkMap, String(selectedWeekday));
+            if (sourceBadgeEl) {
+                sourceBadgeEl.textContent = hasWkOverride ? 'Custom Weekday Default' : 'Built-in Default';
+                sourceBadgeEl.className = hasWkOverride ? 'status-pill status-online' : 'status-pill';
+            }
+            if (revertBtn) {
+                revertBtn.disabled = !hasWkOverride;
+                revertBtn.querySelector('span').textContent = 'Reset to Built-in';
+            }
+        }
+
+        if (dayLabelInput) dayLabelInput.value = draft.label || '';
+        if (noSchoolCheckbox) noSchoolCheckbox.checked = !!draft.isNoSchool;
+
+        renderPeriodsList();
+    };
+
+    // Event Listeners
+    if (dayLabelInput) {
+        dayLabelInput.addEventListener('input', () => {
+            draft.label = dayLabelInput.value;
+            markDirty(true);
+        });
+    }
+
+    if (noSchoolCheckbox) {
+        noSchoolCheckbox.addEventListener('change', () => {
+            draft.isNoSchool = noSchoolCheckbox.checked;
+            if (draft.isNoSchool && (draft.primary.length > 0 || draft.secondary.length > 0)) {
+                if (confirm('Clear periods for this No School / Holiday day?')) {
+                    draft.primary = [];
+                    draft.secondary = [];
+                }
+            }
+            markDirty(true);
+            renderPeriodsList();
+        });
+    }
+
+    if (modeDateBtn) {
+        modeDateBtn.addEventListener('click', () => {
+            if (mode === 'date') return;
+            if (!confirmDiscardIfDirty()) return;
+            mode = 'date';
+            syncModeUI();
+            renderCalendar();
+            loadTargetIntoDraft();
+        });
+    }
+
+    if (modeWeekdayBtn) {
+        modeWeekdayBtn.addEventListener('click', () => {
+            if (mode === 'weekday') return;
+            if (!confirmDiscardIfDirty()) return;
+            mode = 'weekday';
+            syncModeUI();
+            renderWeekdayDefaults();
+            loadTargetIntoDraft();
+        });
+    }
+
+    if (calPrevBtn) {
+        calPrevBtn.addEventListener('click', () => {
+            viewMonth--;
+            if (viewMonth < 0) {
+                viewMonth = 11;
+                viewYear--;
+            }
+            renderCalendar();
+        });
+    }
+
+    if (calNextBtn) {
+        calNextBtn.addEventListener('click', () => {
+            viewMonth++;
+            if (viewMonth > 11) {
+                viewMonth = 0;
+                viewYear++;
+            }
+            renderCalendar();
+        });
+    }
+
+    if (calTodayBtn) {
+        calTodayBtn.addEventListener('click', () => {
+            if (!confirmDiscardIfDirty()) return;
+            const now = new Date();
+            mode = 'date';
+            viewYear = now.getFullYear();
+            viewMonth = now.getMonth();
+            selectedDateKey = SU.formatDateKey(now);
+            syncModeUI();
+            renderCalendar();
+            loadTargetIntoDraft();
+        });
+    }
+
+    if (trackPrimaryBtn) {
+        trackPrimaryBtn.addEventListener('click', () => {
+            activeTrack = 'primary';
+            renderPeriodsList();
+        });
+    }
+
+    if (trackSecondaryBtn) {
+        trackSecondaryBtn.addEventListener('click', () => {
+            activeTrack = 'secondary';
+            renderPeriodsList();
+        });
+    }
+
+    if (addPeriodBtn) {
+        addPeriodBtn.addEventListener('click', () => {
+            const list = draft[activeTrack];
+            let nextStartMin = 8 * 60;
+            if (list.length > 0) {
+                const lastEnd = SU.parseTimeToMinutes(list[list.length - 1].end);
+                if (lastEnd !== null && lastEnd < 23 * 60) {
+                    nextStartMin = lastEnd;
+                }
+            }
+            const nextEndMin = Math.min(23 * 60 + 59, nextStartMin + 45);
+            draft.isNoSchool = false;
+            if (noSchoolCheckbox) noSchoolCheckbox.checked = false;
+            list.push({
+                start: SU.formatMinutes24(nextStartMin),
+                end: SU.formatMinutes24(nextEndMin),
+                name: `Period ${list.length + 1}`
+            });
+            markDirty(true);
+            renderPeriodsList();
+        });
+    }
+
+    if (toggleImportBtn && importBox) {
+        toggleImportBtn.addEventListener('click', () => {
+            const open = importBox.style.display !== 'none';
+            if (!open && importTextarea) {
+                importTextarea.value = SU.formatPeriodsToText(draft[activeTrack]);
+            }
+            importBox.style.display = open ? 'none' : 'flex';
+        });
+    }
+
+    if (importCancelBtn && importBox) {
+        importCancelBtn.addEventListener('click', () => {
+            importBox.style.display = 'none';
+        });
+    }
+
+    if (importApplyBtn && importTextarea && importBox) {
+        importApplyBtn.addEventListener('click', () => {
+            const parsed = SU.parseScheduleText(importTextarea.value);
+            if (parsed.length === 0 && importTextarea.value.trim() !== '') {
+                showToast('Could not parse any valid periods. Check time format (e.g. 07:50 - 09:25 | Period 1).', 'error');
+                return;
+            }
+            draft[activeTrack] = parsed.map(p => ({ start: p.start, end: p.end, name: p.name }));
+            if (parsed.length > 0) {
+                draft.isNoSchool = false;
+                if (noSchoolCheckbox) noSchoolCheckbox.checked = false;
+            }
+            importBox.style.display = 'none';
+            markDirty(true);
+            renderPeriodsList();
+            showToast(`Parsed ${parsed.length} periods into ${activeTrack} bar.`);
+        });
+    }
+
+    if (savePresetBtn) {
+        savePresetBtn.addEventListener('click', () => {
+            const errors = validateDraftPeriods();
+            if (errors.length > 0) {
+                showToast(errors[0], 'error');
+                return;
+            }
+            const defaultName = draft.label || 'Custom Schedule';
+            const name = prompt('Enter a name for this reusable preset:', defaultName);
+            if (!name || !name.trim()) return;
+            const payload = SU.serializeScheduleEntry({
+                ...draft,
+                label: name.trim()
+            });
+            payload.name = name.trim();
+            payload.updatedAt = Date.now();
+            const presetId = 'preset_' + Date.now();
+            db.ref(`global/schedules/presets/${presetId}`).set(payload)
+                .then(() => showToast(`Saved preset "${name.trim()}"`))
+                .catch(err => showToast('Error: ' + err.message, 'error'));
+        });
+    }
+
+    if (saveBtn) {
+        saveBtn.addEventListener('click', () => {
+            const errors = validateDraftPeriods();
+            if (errors.length > 0) {
+                showToast(errors[0], 'error');
+                return;
+            }
+            const payload = SU.serializeScheduleEntry(draft);
+            payload.updatedAt = Date.now();
+
+            const targetRef = mode === 'date'
+                ? db.ref(`global/schedules/dates/${selectedDateKey}`)
+                : db.ref(`global/schedules/weekdays/${selectedWeekday}`);
+
+            Promise.all([
+                targetRef.set(payload),
+                db.ref('global/schedules/updatedAt').set(Date.now())
+            ])
+                .then(() => {
+                    isDirty = false;
+                    showToast(mode === 'date'
+                        ? `Schedule saved for ${selectedDateKey}!`
+                        : `${SU.WEEKDAY_NAMES[selectedWeekday]} default schedule saved!`);
+                })
+                .catch(err => showToast('Failed to save schedule: ' + err.message, 'error'));
+        });
+    }
+
+    if (revertBtn) {
+        revertBtn.addEventListener('click', () => {
+            const label = mode === 'date' ? selectedDateKey : SU.WEEKDAY_NAMES[selectedWeekday];
+            if (!confirm(`Remove custom schedule for ${label} and revert to default?`)) return;
+
+            const targetRef = mode === 'date'
+                ? db.ref(`global/schedules/dates/${selectedDateKey}`)
+                : db.ref(`global/schedules/weekdays/${selectedWeekday}`);
+
+            Promise.all([
+                targetRef.remove(),
+                db.ref('global/schedules/updatedAt').set(Date.now())
+            ])
+                .then(() => {
+                    isDirty = false;
+                    showToast(`Reverted ${label} to default.`);
+                })
+                .catch(err => showToast('Error: ' + err.message, 'error'));
+        });
+    }
+
+    const requestCloseDialog = () => {
+        if (!confirmDiscardIfDirty()) return;
+        isDirty = false;
+        dialog.close();
+    };
+
+    dialog.addEventListener('cancel', (e) => {
+        if (isDirty) {
+            e.preventDefault();
+            requestCloseDialog();
+        }
+    });
+
+    if (closeBtn) closeBtn.addEventListener('click', requestCloseDialog);
+    if (cancelBtn) cancelBtn.addEventListener('click', requestCloseDialog);
+
+    openBtn.addEventListener('click', () => {
+        syncModeUI();
+        renderCalendar();
+        renderWeekdayDefaults();
+        renderPresets();
+        loadTargetIntoDraft();
+        dialog.showModal();
+    });
+
+    // Live Firebase Sync
+    db.ref('global/schedules').on('value', (snap) => {
+        const val = snap.val();
+        globalSchedules = (val && typeof val === 'object')
+            ? {
+                weekdays: val.weekdays || {},
+                dates: val.dates || {},
+                presets: val.presets || {}
+            }
+            : { weekdays: {}, dates: {}, presets: {} };
+
+        if (dialog.open) {
+            renderCalendar();
+            renderWeekdayDefaults();
+            renderPresets();
+            if (!isDirty) {
+                loadTargetIntoDraft();
+            }
+        }
+    });
+}
