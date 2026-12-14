@@ -51,6 +51,16 @@
                 </span>
                 <h1>MVHS Tracker Admin</h1>
                 <span class="admin-role-badge">CONSOLE</span>
+                <div class="header-view-switcher" role="tablist" aria-label="Admin Views">
+                    <button type="button" id="nav-displays-btn" class="view-tab-btn active" role="tab" aria-selected="true" data-view="displays">
+                        <i data-lucide="monitor" class="icon-xs"></i>
+                        <span>Displays</span>
+                    </button>
+                    <button type="button" id="nav-schedules-btn" class="view-tab-btn" role="tab" aria-selected="false" data-view="schedules">
+                        <i data-lucide="calendar-days" class="icon-xs"></i>
+                        <span>Schedules</span>
+                    </button>
+                </div>
             </div>
 
             <div class="header-fleet-summary" aria-label="Fleet Summary">
@@ -82,6 +92,10 @@
                     <span class="metric-label">Announce:</span>
                     <strong id="stat-announcement" class="state-value">Off</strong>
                 </div>
+                <button type="button" id="stat-today-schedule-btn" class="fleet-state fleet-state-btn" title="Today's Active Schedule (click to edit)">
+                    <span class="metric-label">Today:</span>
+                    <strong id="stat-today-schedule" class="state-value">--</strong>
+                </button>
             </div>
 
             <div class="header-right">
@@ -93,6 +107,7 @@
         </header>
 
         <main class="workspace-shell">
+            <div id="displays-view">
             <!-- Unified Top Global Controls Section (No Tabs) -->
             <section id="global-controls-section" class="global-controls mobile-collapsed" aria-label="Global Controls">
                 <button type="button" id="global-controls-toggle" class="global-controls-toggle" aria-expanded="false" aria-controls="global-controls-body">
@@ -581,7 +596,222 @@
                     </div>
                 </section>
             </section>
+            </div>
+
+            <!-- Schedules & Calendar View -->
+            <div id="schedules-view" class="schedules-view" style="display: none;">
+                <section class="schedules-toolbar panel-card" aria-label="Schedule Actions">
+                    <div class="schedules-toolbar-left">
+                        <h2>Schedule &amp; Calendar Manager</h2>
+                        <span id="schedule-sync-badge" class="sync-badge synced">Synced</span>
+                    </div>
+                    <div class="schedules-toolbar-actions">
+                        <button type="button" id="sched-import-export-btn" class="btn-ghost btn-sm">
+                            <i data-lucide="braces" class="icon-sm"></i>
+                            <span>Import / Export JSON</span>
+                        </button>
+                        <button type="button" id="sched-reset-defaults-btn" class="btn-ghost btn-sm">
+                            <i data-lucide="rotate-cw" class="icon-sm"></i>
+                            <span>Reset Defaults</span>
+                        </button>
+                        <button type="button" id="sched-publish-btn" class="btn-primary btn-sm">
+                            <i data-lucide="upload-cloud" class="icon-sm"></i>
+                            <span>Publish Schedules</span>
+                        </button>
+                    </div>
+                </section>
+
+                <div class="schedules-grid">
+                    <!-- Left Column: Calendar, Weekly Defaults, Auto Hard Refresh -->
+                    <div class="schedules-left-col">
+                        <!-- Calendar Card -->
+                        <section class="panel-card sched-card" aria-label="Schedule Calendar">
+                            <div class="sched-card-header">
+                                <div class="cal-nav-group">
+                                    <button type="button" id="cal-prev-btn" class="btn-ghost btn-xs" aria-label="Previous Month">
+                                        <i data-lucide="chevron-left" class="icon-sm"></i>
+                                    </button>
+                                    <h3 id="cal-month-label" class="cal-month-label">Month Year</h3>
+                                    <button type="button" id="cal-next-btn" class="btn-ghost btn-xs" aria-label="Next Month">
+                                        <i data-lucide="chevron-right" class="icon-sm"></i>
+                                    </button>
+                                </div>
+                                <button type="button" id="cal-today-btn" class="btn-ghost btn-xs">Today</button>
+                            </div>
+
+                            <div class="cal-weekdays" aria-hidden="true">
+                                <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+                            </div>
+                            <div id="cal-grid" class="cal-grid" role="grid" aria-label="Month Calendar"></div>
+
+                            <div class="cal-selection-panel">
+                                <div class="cal-selection-header">
+                                    <span id="cal-selection-label" class="cal-selection-label">Select a date (Shift+Click for range)</span>
+                                    <div class="cal-range-inputs">
+                                        <input type="date" id="cal-range-start" aria-label="Range start date">
+                                        <span class="range-sep">to</span>
+                                        <input type="date" id="cal-range-end" aria-label="Range end date">
+                                    </div>
+                                </div>
+                                <div class="cal-selection-actions">
+                                    <select id="cal-assign-preset-select" class="sched-native-select" aria-label="Preset to assign"></select>
+                                    <button type="button" id="cal-apply-preset-btn" class="btn-primary btn-xs">Apply Preset</button>
+                                    <button type="button" id="cal-clear-override-btn" class="btn-ghost btn-xs">Use Weekly Default</button>
+                                    <button type="button" id="cal-edit-custom-btn" class="btn-warning btn-xs">Edit Custom</button>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Weekly Defaults Card -->
+                        <section class="panel-card sched-card" aria-label="Weekly Defaults">
+                            <div class="sched-card-header">
+                                <h3>Weekly Default Mapping</h3>
+                                <span class="inline-status">Fallback when no date override</span>
+                            </div>
+                            <div id="weekly-defaults-grid" class="weekly-defaults-grid"></div>
+                        </section>
+
+                        <!-- Auto Hard Refresh Card -->
+                        <section class="panel-card sched-card" aria-label="Daily Auto Hard Refresh">
+                            <div class="sched-card-header">
+                                <h3>Daily Auto Hard Refresh</h3>
+                                <label class="custom-checkbox">
+                                    <input type="checkbox" id="auto-refresh-enabled" checked>
+                                    <span class="checkbox-box"></span>
+                                    <span>Enabled</span>
+                                </label>
+                            </div>
+                            <p class="sched-help-text">Displays automatically revalidate assets and reload once per scheduled time (server-synced clock).</p>
+                            <div id="auto-refresh-times-list" class="refresh-times-list"></div>
+                            <div class="refresh-controls-row">
+                                <div class="refresh-add-group">
+                                    <input type="time" id="auto-refresh-new-time" value="07:15" aria-label="New refresh time">
+                                    <button type="button" id="auto-refresh-add-btn" class="btn-ghost btn-xs">
+                                        <i data-lucide="plus" class="icon-xs"></i>
+                                        <span>Add Time</span>
+                                    </button>
+                                </div>
+                                <div class="refresh-stagger-group">
+                                    <label for="auto-refresh-stagger">Stagger (sec)</label>
+                                    <input type="number" id="auto-refresh-stagger" min="0" max="120" value="30">
+                                </div>
+                                <button type="button" id="auto-refresh-save-btn" class="btn-primary btn-xs">
+                                    <i data-lucide="save" class="icon-xs"></i>
+                                    <span>Save Auto-Refresh</span>
+                                </button>
+                            </div>
+                        </section>
+                    </div>
+
+                    <!-- Right Column: Preset Manager & Period Editor -->
+                    <div class="schedules-right-col">
+                        <section class="panel-card sched-card sched-editor-card" aria-label="Schedule Editor">
+                            <div id="custom-date-banner" class="custom-date-banner" style="display: none;">
+                                <span id="custom-date-banner-text">Editing custom schedule for YYYY-MM-DD</span>
+                                <button type="button" id="custom-date-back-btn" class="btn-ghost btn-xs">Back to Presets</button>
+                            </div>
+
+                            <div id="preset-selector-bar" class="preset-selector-bar">
+                                <div id="preset-tabs" class="preset-tabs"></div>
+                                <div class="preset-actions">
+                                    <button type="button" id="preset-new-btn" class="btn-ghost btn-xs" title="New Preset">
+                                        <i data-lucide="plus" class="icon-xs"></i>
+                                        <span>New</span>
+                                    </button>
+                                    <button type="button" id="preset-dup-btn" class="btn-ghost btn-xs" title="Duplicate Preset">
+                                        <i data-lucide="copy" class="icon-xs"></i>
+                                        <span>Duplicate</span>
+                                    </button>
+                                    <button type="button" id="preset-del-btn" class="btn-danger-outline btn-xs" title="Delete Preset">
+                                        <i data-lucide="trash-2" class="icon-xs"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="sched-meta-grid">
+                                <div class="field-group">
+                                    <label for="sched-edit-name">Schedule Name</label>
+                                    <input type="text" id="sched-edit-name" placeholder="e.g. Odd Day (1-4)">
+                                </div>
+                                <div class="field-group">
+                                    <label for="sched-edit-short">Calendar Label</label>
+                                    <input type="text" id="sched-edit-short" maxlength="12" placeholder="e.g. Odd">
+                                </div>
+                                <div class="field-group">
+                                    <label for="sched-edit-color">Color Tag</label>
+                                    <input type="color" id="sched-edit-color" value="#10b981">
+                                </div>
+                                <div class="field-group sched-noschool-cell">
+                                    <label class="custom-checkbox">
+                                        <input type="checkbox" id="sched-edit-noschool">
+                                        <span class="checkbox-box"></span>
+                                        <span>No School / Holiday</span>
+                                    </label>
+                                </div>
+                                <div class="field-group sched-endmsg-cell">
+                                    <label for="sched-edit-endmsg">End-of-Day / No-School Message (optional)</label>
+                                    <input type="text" id="sched-edit-endmsg" placeholder="Have a great day!">
+                                </div>
+                            </div>
+
+                            <div id="sched-validation-banner" class="sched-validation-banner" style="display: none;"></div>
+
+                            <div id="sched-tracks-container" class="sched-tracks-container">
+                                <!-- Track 1 -->
+                                <div class="track-editor" data-track="0">
+                                    <div class="track-header">
+                                        <h4>Track 1 <span class="track-sub">(Main Progress Bar)</span></h4>
+                                        <div class="track-actions">
+                                            <button type="button" class="btn-ghost btn-xs track-sort-btn" data-track="0">Sort by Time</button>
+                                            <button type="button" class="btn-primary btn-xs track-add-btn" data-track="0">
+                                                <i data-lucide="plus" class="icon-xs"></i>
+                                                <span>Add Period</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div id="track-0-rows" class="track-rows"></div>
+                                </div>
+
+                                <!-- Track 2 -->
+                                <div class="track-editor" data-track="1">
+                                    <div class="track-header">
+                                        <h4>Track 2 <span class="track-sub">(Secondary / Split Lunch)</span></h4>
+                                        <div class="track-actions">
+                                            <button type="button" class="btn-ghost btn-xs track-sort-btn" data-track="1">Sort by Time</button>
+                                            <button type="button" class="btn-primary btn-xs track-add-btn" data-track="1">
+                                                <i data-lucide="plus" class="icon-xs"></i>
+                                                <span>Add Period</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div id="track-1-rows" class="track-rows"></div>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
         </main>
+    </div>
+
+    <!-- JSON Import / Export Modal -->
+    <div id="sched-json-modal" class="sched-modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="sched-json-modal-title">
+        <div class="panel-card sched-modal-card">
+            <div class="sched-modal-header">
+                <h3 id="sched-json-modal-title">Schedule Config JSON</h3>
+                <button type="button" id="sched-json-close-btn" class="btn-ghost btn-xs" aria-label="Close modal">
+                    <i data-lucide="x" class="icon-sm"></i>
+                </button>
+            </div>
+            <textarea id="sched-json-textarea" class="sched-json-textarea" spellcheck="false"></textarea>
+            <div class="sched-modal-footer">
+                <div class="inline-btn-pair">
+                    <button type="button" id="sched-json-copy-btn" class="btn-ghost btn-sm">Copy JSON</button>
+                    <button type="button" id="sched-json-download-btn" class="btn-ghost btn-sm">Download .json</button>
+                </div>
+                <button type="button" id="sched-json-apply-btn" class="btn-primary btn-sm">Apply Imported JSON</button>
+            </div>
+        </div>
     </div>
 
     <!-- Firebase SDK (Compat) -->
@@ -589,6 +819,8 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
     <script src="../js/custom-ui.js"></script>
+    <script src="../js/schedule.js"></script>
+    <script src="schedule-admin.js"></script>
     <script src="admin.js"></script>
 </body>
 </html>

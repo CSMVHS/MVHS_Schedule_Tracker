@@ -11,6 +11,7 @@ const firebaseConfig = {
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const PAGE_SIZE = 50;
+const RESERVED_DEVICE_IDS = new Set(['__config__']);
 
 let currentDeviceId = null;
 let devicesData = {};
@@ -257,6 +258,31 @@ if (loginForm) {
     if (loginBtn) loginBtn.addEventListener('click', performLogin);
 }
 
+function setupAdminViewSwitcher() {
+    const displaysView = document.getElementById('displays-view');
+    const schedulesView = document.getElementById('schedules-view');
+    const displaysBtn = document.getElementById('nav-displays-btn');
+    const schedulesBtn = document.getElementById('nav-schedules-btn');
+    const todayBtn = document.getElementById('stat-today-schedule-btn');
+    if (!displaysView || !schedulesView || !displaysBtn || !schedulesBtn) return;
+
+    const switchView = (view) => {
+        const isSchedules = view === 'schedules';
+        displaysView.style.display = isSchedules ? 'none' : 'block';
+        schedulesView.style.display = isSchedules ? 'flex' : 'none';
+        displaysBtn.classList.toggle('active', !isSchedules);
+        displaysBtn.setAttribute('aria-selected', !isSchedules ? 'true' : 'false');
+        schedulesBtn.classList.toggle('active', isSchedules);
+        schedulesBtn.setAttribute('aria-selected', isSchedules ? 'true' : 'false');
+    };
+
+    displaysBtn.addEventListener('click', () => switchView('displays'));
+    schedulesBtn.addEventListener('click', () => switchView('schedules'));
+    if (todayBtn) {
+        todayBtn.addEventListener('click', () => switchView('schedules'));
+    }
+}
+
 function setupGlobalControlsToggle() {
     const section = document.getElementById('global-controls-section');
     const toggleBtn = document.getElementById('global-controls-toggle');
@@ -273,6 +299,7 @@ function initDashboard() {
     if (adminDashboard) adminDashboard.style.display = 'flex';
 
     setupGlobalControlsToggle();
+    setupAdminViewSwitcher();
 
     // Render static dashboard icons once and initialize custom selects/color pickers
     if (window.lucide) {
@@ -288,6 +315,10 @@ function initDashboard() {
     renderSkeletonRows(7);
 
     const db = firebase.database();
+
+    if (typeof window.initScheduleAdmin === 'function') {
+        window.initScheduleAdmin(db);
+    }
 
     // Global Mode Toggle Logic
     const globalBgMode = document.getElementById('global-bg-mode');
@@ -727,7 +758,11 @@ function initDashboard() {
     // Hydrate once quickly, then listen incrementally with child_added / child_changed / child_removed
     const devicesRef = db.ref('devices');
     devicesRef.once('value', (snap) => {
-        devicesData = snap.val() || {};
+        const rawDevices = snap.val() || {};
+        RESERVED_DEVICE_IDS.forEach(reservedId => {
+            delete rawDevices[reservedId];
+        });
+        devicesData = rawDevices;
         window.devicesData = devicesData;
         isHydrating = false;
 
@@ -761,17 +796,19 @@ function initDashboard() {
 
             devicesRef.on('child_added', (childSnap) => {
                 const id = childSnap.key;
-                if (Object.prototype.hasOwnProperty.call(devicesData, id)) {
+                if (RESERVED_DEVICE_IDS.has(id) || Object.prototype.hasOwnProperty.call(devicesData, id)) {
                     return;
                 }
                 handleDeviceAdded(id, childSnap.val());
             });
 
             devicesRef.on('child_changed', (childSnap) => {
+                if (RESERVED_DEVICE_IDS.has(childSnap.key)) return;
                 handleDeviceChanged(childSnap.key, childSnap.val());
             });
 
             devicesRef.on('child_removed', (childSnap) => {
+                if (RESERVED_DEVICE_IDS.has(childSnap.key)) return;
                 handleDeviceRemoved(childSnap.key);
             });
         }

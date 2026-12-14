@@ -1631,3 +1631,671 @@ body .inspector-body .custom-picker-popover {
         }
     }
 }
+
+
+/* =========================================================
+   Schedule & Calendar Manager Styles
+   ========================================================= */
+
+.header-view-switcher {
+    display: inline-flex;
+    align-items: center;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 2px;
+    margin-left: 0.75rem;
+    gap: 2px;
+}
+
+.view-tab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.32rem 0.65rem;
+    border-radius: calc(var(--radius-md) - 2px);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.view-tab-btn:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.view-tab-btn.active {
+    background: var(--mvhs-green);
+    color: #ffffff;
+}
+
+.fleet-state-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.2rem 0.5rem;
+    cursor: pointer;
+    color: inherit;
+    font: inherit;
+}
+
+.fleet-state-btn:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-elevated);
+}
+
+.schedules-view {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding-bottom: 2rem;
+}
+
+.schedules-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 0.85rem 1.1rem;
+}
+
+.schedules-toolbar-left {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.schedules-toolbar-left h2 {
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.schedules-toolbar-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.sync-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 500;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+}
+
+.sync-badge.synced {
+    color: #34d399;
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.3);
+}
+
+.sync-badge.dirty {
+    color: #fbbf24;
+    background: rgba(245, 158, 11, 0.14);
+    border-color: rgba(245, 158, 11, 0.35);
+}
+
+.schedules-grid {
+    display: grid;
+    grid-template-columns: minmax(360px, 1.05fr) 1fr;
+    gap: 1rem;
+    align-items: start;
+}
+
+.schedules-left-col,
+.schedules-right-col {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.sched-card {
+    padding: 1rem 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.sched-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.sched-card-header h3 {
+    font-size: 0.92rem;
+    font-weight: 600;
+}
+
+.sched-help-text {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+/* Calendar */
+.cal-nav-group {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.cal-month-label {
+    min-width: 140px;
+    text-align: center;
+    font-size: 0.92rem;
+    font-weight: 600;
+}
+
+.cal-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    text-align: center;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-subtle);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+}
+
+.cal-cell {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    min-height: 58px;
+    padding: 0.32rem 0.35rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: stretch;
+    cursor: pointer;
+    color: var(--text);
+    text-align: left;
+    position: relative;
+    transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.cal-cell:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-hover);
+}
+
+.cal-cell-empty {
+    background: transparent;
+    border-color: transparent;
+    cursor: default;
+    pointer-events: none;
+}
+
+.cal-cell.is-today {
+    box-shadow: inset 0 0 0 1px var(--mvhs-gold);
+}
+
+.cal-cell.is-selected {
+    background: rgba(0, 64, 30, 0.45);
+    border-color: var(--mvhs-gold);
+}
+
+.cal-cell.has-override::after {
+    content: "";
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--mvhs-gold);
+}
+
+.cal-day-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.74rem;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+
+.cal-day-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cal-day-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--pill-accent, #10b981);
+    flex-shrink: 0;
+}
+
+.cal-day-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cal-selection-panel {
+    border-top: 1px solid var(--border);
+    padding-top: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.cal-selection-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.cal-selection-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.cal-range-inputs {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.cal-range-inputs input[type="date"] {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: var(--radius-sm);
+    padding: 0.22rem 0.4rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.74rem;
+}
+
+.range-sep {
+    font-size: 0.74rem;
+    color: var(--text-subtle);
+}
+
+.cal-selection-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+
+.sched-native-select {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: var(--radius-sm);
+    padding: 0.32rem 0.55rem;
+    font-size: 0.8rem;
+    min-width: 150px;
+}
+
+/* Weekly Defaults */
+.weekly-defaults-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem 0.85rem;
+}
+
+.weekly-default-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.weekly-default-row label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    min-width: 78px;
+}
+
+.weekly-default-row select {
+    flex: 1;
+    min-width: 0;
+}
+
+/* Auto Hard Refresh */
+.refresh-times-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+
+.refresh-time-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    padding: 0.22rem 0.6rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+}
+
+.refresh-chip-remove {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 0.95rem;
+    line-height: 1;
+}
+
+.refresh-chip-remove:hover {
+    color: var(--danger);
+}
+
+.refresh-controls-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+}
+
+.refresh-add-group,
+.refresh-stagger-group {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.refresh-add-group input[type="time"],
+.refresh-stagger-group input[type="number"] {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: var(--radius-sm);
+    padding: 0.28rem 0.45rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+}
+
+.refresh-stagger-group input[type="number"] {
+    width: 64px;
+}
+
+.refresh-stagger-group label {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+}
+
+/* Preset Manager & Period Editor */
+.custom-date-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: #fde68a;
+    padding: 0.55rem 0.75rem;
+    border-radius: var(--radius-md);
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.preset-selector-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.75rem;
+}
+
+.preset-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.preset-tab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    border-radius: var(--radius-sm);
+    padding: 0.32rem 0.6rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.preset-tab-btn:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+}
+
+.preset-tab-btn.active {
+    background: rgba(0, 64, 30, 0.45);
+    border-color: var(--mvhs-gold);
+    color: #ffffff;
+}
+
+.preset-swatch-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.preset-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.sched-meta-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 0.8fr auto;
+    gap: 0.75rem;
+    align-items: end;
+}
+
+.sched-noschool-cell {
+    grid-column: 1 / 2;
+}
+
+.sched-endmsg-cell {
+    grid-column: 2 / -1;
+}
+
+.sched-validation-banner {
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    border-radius: var(--radius-md);
+    padding: 0.55rem 0.75rem;
+    font-size: 0.78rem;
+}
+
+.val-error {
+    color: #fecaca;
+}
+
+.val-warn {
+    color: #fde68a;
+}
+
+.sched-tracks-container {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.track-editor {
+    background: var(--bg-canvas);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.track-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.track-header h4 {
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.track-sub {
+    font-weight: 400;
+    color: var(--text-subtle);
+    font-size: 0.76rem;
+}
+
+.track-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.track-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.track-empty {
+    font-size: 0.78rem;
+    color: var(--text-subtle);
+    padding: 0.4rem 0;
+}
+
+.period-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto 54px 28px;
+    gap: 0.4rem;
+    align-items: center;
+}
+
+.period-name-input,
+.period-time-input {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: var(--radius-sm);
+    padding: 0.32rem 0.5rem;
+    font-size: 0.8rem;
+}
+
+.period-time-input {
+    font-family: 'DM Mono', monospace;
+}
+
+.period-dur-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    text-align: right;
+}
+
+.period-del-btn {
+    padding: 0.25rem 0;
+    text-align: center;
+}
+
+/* JSON Modal */
+.sched-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    z-index: 9000;
+}
+
+.sched-modal-card {
+    width: 100%;
+    max-width: 720px;
+    padding: 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.sched-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.sched-json-textarea {
+    width: 100%;
+    min-height: 320px;
+    background: var(--bg-canvas);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.76rem;
+    padding: 0.75rem;
+    resize: vertical;
+}
+
+.sched-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+@media (max-width: 980px) {
+    .schedules-grid {
+        grid-template-columns: 1fr;
+    }
+    .weekly-defaults-grid {
+        grid-template-columns: 1fr;
+    }
+    .sched-meta-grid {
+        grid-template-columns: 1fr;
+    }
+    .sched-noschool-cell,
+    .sched-endmsg-cell {
+        grid-column: 1 / -1;
+    }
+    .period-row {
+        grid-template-columns: 1fr 1fr;
+    }
+    .period-name-input {
+        grid-column: 1 / -1;
+    }
+}
