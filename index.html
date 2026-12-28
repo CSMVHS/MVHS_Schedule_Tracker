@@ -2,15 +2,2647 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="robots" content="noindex">
-    <link rel="canonical" href="https://csmvhs.github.io/">
-    <meta http-equiv="refresh" content="0; url=https://csmvhs.github.io/">
-    <title>Redirecting to MVHS Schedule Tracker</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Schedule Tracker</title>
+
+    <!-- ===== EDIT HERE: SCHEDULES AND SETTINGS ===== -->
     <script>
-        window.location.replace("https://csmvhs.github.io/" + window.location.search + window.location.hash);
+/* =====================================================================
+   EDIT HERE - bell schedules, special dates, and settings
+   =====================================================================
+   - Times are 24-hour: 1:15 PM is '13:15'.
+   - Each row is ['start', 'end', 'Name'],  (keep the quotes and commas)
+   - topBar is the main bar. bottomBar is the second bar (the other lunch,
+     Eagle Time, make-up finals). Use [] when there is no second bar.
+   - A missing quote or comma stops the whole page. Open the file in a
+     browser and check that the clock runs before you upload it.
+   - If you rename a schedule id, change it everywhere it appears below.
+   ===================================================================== */
+window.MVHS_SETTINGS = {
+
+    // WHICH SCHEDULE RUNS ON A NORMAL WEEK
+    weeklySchedule: {
+        Sunday:    'no-school',
+        Monday:    '1-4-day',
+        Tuesday:   '5-7-day',
+        Wednesday: '1-4-day',
+        Thursday:  '5-7-day',
+        Friday:    'friday-plc',
+        Saturday:  'no-school',
+    },
+
+    // SPECIAL DATES ('YYYY-MM-DD'). These replace the normal schedule that day.
+    // Use a schedule id, for example:  '2027-01-18': 'no-school',
+    specialDates: {
+        '2026-12-14': 'finals-1-2',
+        '2026-12-15': 'finals-6-7',
+        '2026-12-16': 'finals-3-4',
+        '2026-12-17': 'finals-5-makeup',
+        '2026-12-18': {
+            name: 'Winter Break',
+            shortName: 'Break',
+            color: '#38bdf8',
+            noSchool: true,
+            endMessage: 'MVHS Golden Eagles — Have a Great, Relaxing, and Safe Winter Break!',
+        },
+        '2026-12-21': 'no-school',
+        '2026-12-22': 'no-school',
+        '2026-12-23': 'no-school',
+        '2026-12-24': 'no-school',
+        '2026-12-25': 'no-school',
+        '2026-12-28': 'no-school',
+        '2026-12-29': 'no-school',
+        '2026-12-30': 'no-school',
+        '2026-12-31': 'no-school',
+        '2027-01-01': 'no-school',
+        '2027-01-04': 'no-school',
+        '2027-01-08': 'friday-1-4',
+        '2027-01-18': 'no-school',
+    },
+
+    // BELL SCHEDULES
+    schedules: {
+        '1-4-day': {
+            name: '1-4 Day',
+            shortName: '1-4',
+            color: '#10b981',
+            topBar: [
+                ['07:00', '07:50', 'Good Morning!'],
+                ['07:50', '09:25', 'Period 1'],
+                ['09:25', '09:30', 'Passing Period'],
+                ['09:30', '11:05', 'Period 2'],
+                ['11:05', '11:35', 'A Lunch'],
+                ['11:35', '11:40', 'Passing Period'],
+                ['11:40', '13:15', 'Period 3'],
+                ['13:15', '13:20', 'Passing Period'],
+                ['13:20', '14:55', 'Period 4'],
+            ],
+            bottomBar: [
+                ['11:05', '11:10', 'Passing Period'],
+                ['11:10', '12:45', 'Period 3'],
+                ['12:45', '13:15', 'B Lunch'],
+            ],
+        },
+
+        '5-7-day': {
+            name: '5-7 Day (+ ET)',
+            shortName: '5-7',
+            color: '#3b82f6',
+            topBar: [
+                ['07:00', '07:50', 'Good Morning!'],
+                ['07:50', '09:25', 'Period 5'],
+                ['09:25', '09:35', 'Homeroom'],
+                ['09:35', '09:40', 'Passing Period'],
+                ['09:40', '10:10', 'SAS (9/10)'],
+                ['10:10', '11:00', 'Eagle Time (All)'],
+                ['11:00', '11:05', 'Passing Period'],
+                ['11:05', '11:35', 'A Lunch'],
+                ['11:35', '11:40', 'Passing Period'],
+                ['11:40', '13:15', 'Period 6'],
+                ['13:15', '13:20', 'Passing Period'],
+                ['13:20', '14:55', 'Period 7'],
+            ],
+            bottomBar: [
+                ['09:40', '10:10', 'Eagle Time (11/12)'],
+                ['11:05', '12:40', 'Period 6'],
+                ['12:40', '12:45', 'Passing Period'],
+                ['12:45', '13:15', 'B Lunch'],
+            ],
+        },
+
+        'friday-plc': {
+            name: 'Friday PLC (All 1-7)',
+            shortName: 'Fri PLC',
+            color: '#8b5cf6',
+            topBar: [
+                ['07:00', '07:35', 'Happy Friday!'],
+                ['07:35', '08:35', 'PLC'],
+                ['08:35', '09:20', 'Period 1'],
+                ['09:20', '09:25', 'Passing Period'],
+                ['09:25', '10:10', 'Period 2'],
+                ['10:10', '10:15', 'Passing Period'],
+                ['10:15', '11:00', 'Period 3'],
+                ['11:00', '11:05', 'Passing Period'],
+                ['11:05', '11:35', 'A Lunch'],
+                ['11:35', '11:40', 'Passing Period'],
+                ['11:40', '12:25', 'Period 4'],
+                ['12:25', '12:30', 'Passing Period'],
+                ['12:30', '13:15', 'Period 5'],
+                ['13:15', '13:20', 'Passing Period'],
+                ['13:20', '14:05', 'Period 6'],
+                ['14:05', '14:10', 'Passing Period'],
+                ['14:10', '14:55', 'Period 7'],
+            ],
+            bottomBar: [
+                ['11:05', '11:50', 'Period 4'],
+                ['11:50', '11:55', 'Passing Period'],
+                ['11:55', '12:25', 'B Lunch'],
+            ],
+        },
+
+        'friday-1-4': {
+            name: 'Friday PLC (1-4)',
+            shortName: 'Fri 1-4',
+            color: '#8b5cf6',
+            topBar: [
+                ['07:00', '07:35', 'Happy Friday!'],
+                ['07:35', '08:35', 'PLC'],
+                ['08:35', '09:55', 'Period 1'],
+                ['09:55', '10:00', 'Passing Period'],
+                ['10:00', '11:20', 'Period 2'],
+                ['11:20', '11:25', 'Passing Period'],
+                ['11:25', '12:05', 'A Lunch'],
+                ['12:05', '12:10', 'Passing Period'],
+                ['12:10', '13:30', 'Period 3'],
+                ['13:30', '13:35', 'Passing Period'],
+                ['13:35', '14:55', 'Period 4'],
+            ],
+            bottomBar: [
+                ['11:25', '12:45', 'Period 3'],
+                ['12:45', '12:50', 'Passing Period'],
+                ['12:50', '13:30', 'B Lunch'],
+            ],
+        },
+
+        'late-start-5-7': {
+            name: 'Late Start (5-7)',
+            shortName: 'Late 5-7',
+            color: '#b1953a',
+            topBar: [
+                ['07:00', '09:15', 'Good Morning!'],
+                ['09:15', '09:20', 'Passing Period'],
+                ['09:20', '10:55', 'Period 5'],
+                ['10:55', '11:35', 'A Lunch'],
+                ['11:35', '11:40', 'Passing Period'],
+                ['11:40', '13:15', 'Period 6'],
+                ['13:15', '13:20', 'Passing Period'],
+                ['13:20', '14:55', 'Period 7'],
+            ],
+            bottomBar: [
+                ['10:55', '11:00', 'Passing Period'],
+                ['11:00', '12:35', 'Period 6'],
+                ['12:35', '13:15', 'B Lunch'],
+            ],
+        },
+
+        'finals-1-2': {
+            name: 'Finals (1 & 2)',
+            shortName: 'Finals 1-2',
+            color: '#f59e0b',
+            topBar: [
+                ['07:00', '07:50', 'Good Morning!'],
+                ['07:50', '08:35', 'Homeroom'],
+                ['08:35', '08:40', 'Passing Period'],
+                ['08:40', '10:15', 'Period 1'],
+                ['10:15', '10:25', 'Passing Period'],
+                ['10:25', '12:00', 'Period 2'],
+            ],
+            bottomBar: [],
+        },
+
+        'finals-6-7': {
+            name: 'Finals (6 & 7)',
+            shortName: 'Finals 6-7',
+            color: '#f59e0b',
+            topBar: [
+                ['07:00', '07:50', 'Good Morning!'],
+                ['07:50', '08:35', 'Homeroom'],
+                ['08:35', '08:40', 'Passing Period'],
+                ['08:40', '10:15', 'Period 6'],
+                ['10:15', '10:25', 'Passing Period'],
+                ['10:25', '12:00', 'Period 7'],
+            ],
+            bottomBar: [],
+        },
+
+        'finals-3-4': {
+            name: 'Finals (3 & 4)',
+            shortName: 'Finals 3-4',
+            color: '#f59e0b',
+            topBar: [
+                ['07:00', '07:50', 'Good Morning!'],
+                ['07:50', '08:35', 'Homeroom'],
+                ['08:35', '08:40', 'Passing Period'],
+                ['08:40', '10:15', 'Period 3'],
+                ['10:15', '10:25', 'Passing Period'],
+                ['10:25', '12:00', 'Period 4'],
+            ],
+            bottomBar: [],
+        },
+
+        'finals-5-makeup': {
+            name: 'Finals (5 & Make Up)',
+            shortName: 'Finals 5',
+            color: '#f59e0b',
+            topBar: [
+                ['07:00', '07:50', 'Good Morning!'],
+                ['07:50', '08:35', 'Homeroom'],
+                ['08:35', '08:40', 'Passing Period'],
+                ['08:40', '10:15', 'Period 5'],
+                ['10:15', '10:25', 'Passing Period'],
+                ['10:25', '12:00', 'Homeroom'],
+            ],
+            bottomBar: [
+                ['10:25', '12:00', 'Make Up Finals'],
+            ],
+        },
+
+        'no-school': {
+            name: 'No School',
+            shortName: 'Off',
+            color: '#6b7280',
+            noSchool: true,
+            endMessage: 'No School — Have a great day!',
+        },
+    },
+
+    // Shown after the last period, unless a schedule has its own endMessage.
+    endOfDayMessage: 'Have a great day!',
+
+    // Times each screen reloads itself to pick up a new version of this page.
+    autoRefreshTimes: ['07:15', '15:15'],
+
+    // Weather location (Highlands Ranch, CO) and OpenWeatherMap key.
+    weather: {
+        apiKey: '7a08aa9c10a1a7edae637fa85fc3ecae',
+        lat: 39.522644613,
+        lon: -104.965323092,
+    },
+};
     </script>
+
+    <link rel="icon" href="https://www.svgrepo.com/show/316531/calendar-link.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,400..800&display=swap" rel="stylesheet">
+
+    <!-- ===== STYLES ===== -->
+    <style>
+:root {
+    --bg-color: #00401e; /* High contrast dark green */
+    --text-color: #ffffff;
+    --pill-bg: rgba(0, 0, 0, 0.55);
+    --pill-border: rgba(255, 255, 255, 0.2);
+    --bar-bg: rgba(0, 0, 0, 0.4); /* Strong contrast track */
+    --bar-color: #b1953a; /* Default Gold */
+    --text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+}
+
+input, textarea {
+    user-select: text;
+    -webkit-user-select: text;
+    -moz-user-select: text;
+    -ms-user-select: text;
+}
+
+html, body {
+    height: 100%;
+    width: 100vw;
+    overflow: hidden;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    font-family: 'Google Sans Flex', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+.snow-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 1;
+    display: none;
+    contain: strict;
+}
+
+.background_container {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    padding: clamp(1rem, 2vh, 2.5rem) clamp(1rem, 3vw, 4rem);
+    justify-content: space-between;
+}
+
+/* Header Grid - High Contrast, Large Readable Text */
+.title_container {
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 1vw;
+    width: 100%;
+    margin-bottom: 1vh;
+}
+
+.top-bar-item {
+    font-weight: 700;
+    text-shadow: var(--text-shadow);
+    color: var(--text-color);
+}
+
+.header-pill {
+    background: var(--pill-bg);
+    border-radius: 0.85rem;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid var(--pill-border);
+    contain: style paint;
+}
+
+.left-header-group {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.75rem, 1.5vw, 2rem);
+    text-align: left;
+}
+
+#date-container, #weather-container {
+    font-size: clamp(1.3rem, 3.2vmin, 2.8rem);
+    padding: 0.25em 0.6em;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    white-space: nowrap;
+}
+
+.weather-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.05em;
+    height: 1.05em;
+    flex-shrink: 0;
+    opacity: 1;
+    transition: opacity 0.22s ease;
+}
+
+.weather-icon.weather-icon-fading {
+    opacity: 0;
+}
+
+.weather-icon svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.weather-icon.weather-warning {
+    color: #facc15;
+    cursor: help;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .weather-icon {
+        transition: none;
+    }
+}
+
+.weather-text {
+    font-variant-numeric: tabular-nums;
+    opacity: 0.95;
+}
+
+#clock-display {
+    text-align: center;
+    font-family: 'Google Sans Flex', sans-serif;
+    font-size: clamp(2.2rem, 6.5vmin, 6rem); /* Reduced slightly so 2 bars fit more easily */
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    padding: 0.15em 0.5em;
+    border-radius: 1rem;
+    transition: transform 0.15s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+#clock-display:hover {
+    border-color: rgba(255, 255, 255, 0.38);
+}
+
+#clock-display:focus-visible {
+    outline: 2px solid var(--bar-color);
+    outline-offset: 4px;
+}
+
+.right-header-placeholder {
+    visibility: hidden;
+    min-width: 0;
+}
+
+/* Main Content Area */
+.main-content {
+    flex-grow: 1;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    padding-top: clamp(2rem, 6vh, 5rem);
+    gap: clamp(2rem, 5vh, 5rem);
+}
+
+.schedule-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(2rem, 5vh, 4.5rem);
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+}
+
+.tracker-item {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.75rem, 1.5vh, 1.5rem);
+}
+
+.text_container {
+    padding-left: clamp(0.5rem, 1.5vw, 2vw);
+}
+
+.period {
+    font-size: clamp(2rem, 5.8vmin, 5rem);
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    text-shadow: var(--text-shadow);
+    color: var(--text-color);
+}
+
+.progress_container {
+    position: relative;
+    height: clamp(6.5rem, 15vh, 12rem);
+    background: var(--bar-bg);
+    border-radius: clamp(3.25rem, 7.5vh, 6rem);
+    overflow: hidden;
+    contain: layout style paint;
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.5), 0 4px 15px rgba(0, 0, 0, 0.3);
+}
+
+.progress_bar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: var(--bar-color);
+    background-image:
+        linear-gradient(
+            to bottom,
+            rgba(255, 255, 255, 0.42) 0%,
+            rgba(255, 255, 255, 0.15) 32%,
+            transparent 50%,
+            rgba(0, 0, 0, 0.25) 100%
+        );
+    border-radius: inherit;
+    transform: translate3d(-100%, 0, 0);
+    will-change: transform;
+    overflow: hidden;
+    contain: paint;
+    box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.5), inset 0 -3px 8px rgba(0, 0, 0, 0.35);
+    transition: transform 0.3s ease-out;
+}
+
+/* Ripple Animation across the 3D bar */
+.progress_bar::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.15) 30%,
+        rgba(255, 255, 255, 0.8) 50%,
+        rgba(255, 255, 255, 0.15) 70%,
+        transparent 100%
+    );
+    border-radius: inherit;
+    pointer-events: none;
+    display: none;
+    z-index: 10;
+}
+
+.progress_bar.ripple-active::before {
+    display: block !important;
+    animation: barRipple 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes barRipple {
+    0% {
+        transform: translate3d(-120%, 0, 0);
+        opacity: 0.9;
+    }
+    100% {
+        transform: translate3d(260%, 0, 0);
+        opacity: 0;
+    }
+}
+
+/* Timer Pill - Takes up most of height of progress bar background, keeping same padding on top/bottom as right side */
+.progress_time {
+    position: absolute;
+    right: clamp(0.5rem, 1vh, 1.25rem);
+    top: clamp(0.5rem, 1vh, 1.25rem);
+    bottom: clamp(0.5rem, 1vh, 1.25rem);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Google Sans Flex', -apple-system, sans-serif;
+    font-size: clamp(2rem, 6.5vmin, 5.5rem);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.05em;
+    color: var(--text-color);
+    text-shadow: var(--text-shadow);
+    background: var(--pill-bg);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    padding: 0 clamp(1rem, 2.2vw, 2.5rem);
+    border-radius: 9999px;
+    border: 1.5px solid var(--pill-border);
+    z-index: 20;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    contain: style paint;
+    transition: border-color 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease, transform 0.1s ease;
+}
+
+.progress_time:active {
+    transform: scale(0.97);
+}
+
+/* Thicker, more white border when less than 1 minute remains */
+.progress_time.urgent-minute {
+    border: 3.5px solid rgba(255, 255, 255, 0.95) !important;
+    box-shadow: 0 0 14px rgba(255, 255, 255, 0.4);
+}
+
+/* Translucent pill at <= 5% time left in period so the end of the bar is clearly visible */
+.progress_time.pill-translucent {
+    background: rgba(0, 0, 0, 0.15) !important;
+    backdrop-filter: blur(2px) !important;
+    -webkit-backdrop-filter: blur(2px) !important;
+}
+
+.end-message {
+    display: none;
+    text-align: center;
+    font-size: clamp(2.4rem, 9.6vmin, 8rem);
+    font-weight: 800;
+    color: var(--text-color);
+    text-shadow: var(--text-shadow);
+    background: var(--pill-bg);
+    backdrop-filter: blur(8px);
+    padding: clamp(1.5rem, 4.8vh, 4rem) clamp(1.5rem, 3.2vw, 3.5rem);
+    border-radius: 3.2rem;
+    border: 2px solid var(--pill-border);
+    margin: auto;
+    max-width: 90%;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    animation: endBannerFloat 6s ease-in-out infinite;
+    will-change: transform;
+}
+
+@keyframes endBannerFloat {
+    0% {
+        transform: translateY(0) scale(1);
+    }
+    50% {
+        transform: translateY(-8px) scale(1.008);
+    }
+    100% {
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Footer Section */
+.footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    width: 100%;
+    padding-top: 1vh;
+}
+
+.total-time-left {
+    display: flex;
+    align-items: center;
+}
+
+/* 50% transparent background, slightly smaller font */
+.total-time-remaining {
+    font-size: clamp(1.05rem, 3.2vmin, 2.5rem);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    background: var(--pill-bg);
+    backdrop-filter: blur(8px);
+    color: var(--text-color);
+    text-shadow: var(--text-shadow);
+    padding: clamp(0.5rem, 1vh, 1rem) clamp(1rem, 1.8vw, 1.8rem);
+    border-radius: clamp(0.8rem, 1.8vh, 1.6rem);
+    border: 1px solid var(--pill-border);
+}
+
+.credits {
+    color: var(--text-color);
+    text-shadow: var(--text-shadow);
+    font-size: calc(clamp(0.8rem, 1.8vmin, 1.4rem) - 1pt);
+    font-weight: 400 !important;
+    font-family: 'Google Sans Flex', -apple-system, BlinkMacSystemFont, sans-serif;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.35em 0.5em;
+    margin-left: auto;
+}
+
+.credit-item {
+    color: inherit;
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: 400 !important;
+    opacity: 0.55;
+    white-space: nowrap;
+    display: inline-block;
+    transition: opacity 0.15s ease;
+}
+
+/* Responsive adjustments for mobile/portrait */
+@media (max-width: 768px), (max-aspect-ratio: 1/1) {
+    .background_container {
+        padding: 1.25rem 0.85rem;
+    }
+
+    .title_container {
+        grid-template-columns: 1fr 1fr;
+        grid-template-areas:
+            "clock clock"
+            "left left";
+        row-gap: 0.5rem;
+    }
+
+    .left-header-group { grid-area: left; justify-content: space-between; }
+    .top-bar-item:nth-child(2) { grid-area: clock; text-align: center; }
+
+    .main-content {
+        padding-top: clamp(1rem, 3.5vh, 3rem);
+        gap: clamp(1rem, 3vh, 2.5rem);
+    }
+
+    .schedule-wrapper {
+        gap: clamp(1.25rem, 3.5vh, 2.75rem);
+    }
+
+    .progress_container {
+        height: 5.5rem;
+        border-radius: 2.75rem;
+    }
+
+    .progress_time {
+        font-size: 1.75rem;
+        padding: 0.4rem 0.9rem;
+        right: 0.4rem;
+        border-radius: 9999px;
+    }
+
+    .footer {
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .credits {
+        align-self: center;
+        margin-left: 0;
+        flex-wrap: wrap;
+        justify-content: center;
+        text-align: center;
+        width: 100%;
+        line-height: 1.5;
+        gap: 0.25rem 0.4rem;
+    }
+
+}
+
+@media (max-height: 540px) {
+    .main-content {
+        padding-top: 0.75rem;
+        gap: 0.75rem;
+    }
+
+    .schedule-wrapper {
+        gap: 0.75rem;
+    }
+
+    .progress_container {
+        height: 4.25rem;
+    }
+}
+
+/* Visually Hidden Utility for Screen Readers */
+.inclusively-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Toast Notification (Top Layer Popover) */
+@supports not selector(:popover-open) {
+    [popover]:not(.\:popover-open) {
+        display: none;
+    }
+}
+
+.toast-notification {
+    position: fixed;
+    inset: auto 0 clamp(1.25rem, 4vh, 2.75rem) 0;
+    margin: 0 auto;
+    width: fit-content;
+    max-width: calc(100vw - 1.5rem);
+    min-height: 2.75rem;
+    padding: 0.65rem 0.75rem 0.65rem 1rem;
+    border-radius: 9999px;
+    background: var(--pill-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1.5px solid var(--pill-border);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+    color: var(--text-color);
+    text-shadow: var(--text-shadow);
+    font-family: 'Google Sans Flex', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: clamp(0.95rem, 2.1vmin, 1.35rem);
+    font-weight: 700;
+    line-height: 1.35;
+    align-items: center;
+    gap: 0.65rem;
+    overflow: visible;
+    opacity: 0;
+    transition-property: opacity, transform, display, overlay;
+    transition-duration: 0.25s;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    transition-behavior: allow-discrete;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .toast-notification {
+        transform: translateY(0.75rem) scale(0.96);
+    }
+}
+
+.toast-notification:is(:popover-open, .\:popover-open) {
+    display: flex;
+}
+
+.toast-notification:is(:popover-open, .\:popover-open):where(:not([data-closing])) {
+    opacity: 1;
+
+    @starting-style {
+        opacity: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        transform: translateY(0) scale(1);
+
+        @starting-style {
+            transform: translateY(0.75rem) scale(0.96);
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .toast-notification {
+        transition-duration: 0.1s;
+    }
+}
+
+.toast-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25em;
+    height: 1.25em;
+    flex-shrink: 0;
+    color: var(--bar-color);
+}
+
+.toast-icon svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.toast-text {
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-break: break-word;
+}
+
+.toast-close-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.85em;
+    height: 1.85em;
+    min-width: 28px;
+    min-height: 28px;
+    margin-left: 0.15rem;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text-color);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.toast-close-btn svg {
+    width: 0.85em;
+    height: 0.85em;
+    display: block;
+}
+
+.toast-close-btn:hover {
+    background: rgba(255, 255, 255, 0.22);
+    border-color: rgba(255, 255, 255, 0.25);
+}
+
+.toast-close-btn:focus-visible {
+    outline: 2px solid var(--bar-color);
+    outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+    .toast-notification {
+        border-radius: 1rem;
+        padding: 0.55rem 0.65rem 0.55rem 0.85rem;
+    }
+}
+
+/* Skip the blur effect on the solid background: easier on TV hardware */
+.header-pill,
+.total-time-remaining,
+.end-message {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .end-message {
+        animation: none;
+        will-change: auto;
+    }
+    .progress_bar {
+        transition: none;
+    }
+}
+    </style>
 </head>
 <body>
-    <p>MVHS Schedule Tracker has moved to <a href="https://csmvhs.github.io/">https://csmvhs.github.io/</a>.</p>
+    <canvas id="snow-canvas" class="snow-canvas" aria-hidden="true"></canvas>
+
+    <div class="background_container">
+        <header class="title_container">
+            <div class="left-header-group">
+                <div id="date-container" class="top-bar-item header-pill">
+                    <span id="date-display">Mon --- --</span>
+                </div>
+                <div id="weather-container" class="top-bar-item header-pill" style="display: none;">
+                    <span id="weather-icon" class="weather-icon" style="display: none;" aria-hidden="true"></span>
+                    <span id="weather-display" class="weather-text">--°</span>
+                </div>
+            </div>
+            <div id="clock-display" class="top-bar-item header-pill" role="button" tabindex="0">00:00:00</div>
+            <div class="right-header-placeholder top-bar-item"></div>
+        </header>
+
+        <main class="main-content">
+            <div id="end" class="end-message">Have a great day!</div>
+
+            <div class="schedule-wrapper">
+                <div class="tracker-item">
+                    <div class="text_container">
+                        <span class="period">---</span>
+                    </div>
+                    <div class="progress_container">
+                        <div class="progress_bar"></div>
+                        <span class="progress_time">--:--</span>
+                    </div>
+                </div>
+
+                <div class="tracker-item">
+                    <div class="text_container">
+                        <span class="period">---</span>
+                    </div>
+                    <div class="progress_container">
+                        <div class="progress_bar"></div>
+                        <span class="progress_time">--:--</span>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+
+        <footer class="footer">
+            <div id="total-time-container" class="total-time-left" style="display: none;">
+                <span class="total-time-remaining">0h 0m</span>
+            </div>
+            <div class="credits">
+                <span class="credit-item">Thank you Austin Strong</span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Toast Notifications Region -->
+    <div id="toast-region" class="toast-region" role="region" aria-label="Notifications">
+        <div id="clock-mode-toast" class="toast-notification" popover="manual">
+            <span class="toast-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <polyline points="12 7 12 12 15.5 14"></polyline>
+                </svg>
+            </span>
+            <span id="clock-mode-toast-text" class="toast-text"></span>
+            <button
+                type="button"
+                id="clock-mode-toast-close"
+                class="toast-close-btn"
+                popovertarget="clock-mode-toast"
+                popovertargetaction="hide"
+                aria-label="Dismiss notification"
+            >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+    </div>
+    <p class="inclusively-hidden">Screen reader announcements</p>
+    <div id="toast-live-region" class="inclusively-hidden" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- ===== CODE: CONFIG ===== -->
+    <script>
+(function (global) {
+    'use strict';
+
+    const MVHS = (global.MVHS = global.MVHS || {});
+    const SETTINGS = global.MVHS_SETTINGS;
+
+    MVHS.CONFIG = {
+        WEATHER_API_KEY: SETTINGS.weather.apiKey,
+        LAT: SETTINGS.weather.lat,
+        LON: SETTINGS.weather.lon
+    };
+})(window);
+    </script>
+
+    <!-- ===== CODE: SCHEDULE ENGINE ===== -->
+    <script>
+(function (root) {
+    'use strict';
+
+    const SETTINGS = root.MVHS_SETTINGS;
+    const DEFAULT_END_MESSAGE = SETTINGS.endOfDayMessage;
+
+    function pad2(n) {
+        return String(n).padStart(2, '0');
+    }
+
+    function formatDateKey(date) {
+        const d = date instanceof Date ? date : new Date(date);
+        const y = d.getFullYear();
+        const m = pad2(d.getMonth() + 1);
+        const day = pad2(d.getDate());
+        return `${y}-${m}-${day}`;
+    }
+
+    function parseTimeToMinutes(timeStr) {
+        if (typeof timeStr !== 'string') return null;
+        const trimmed = timeStr.trim();
+        const match = /^(\d{1,2}):(\d{2})$/.exec(trimmed);
+        if (!match) return null;
+        const h = parseInt(match[1], 10);
+        const m = parseInt(match[2], 10);
+        if (Number.isNaN(h) || Number.isNaN(m) || h < 0 || h > 23 || m < 0 || m > 59) {
+            return null;
+        }
+        const totalMinutes = h * 60 + m;
+        return {
+            h,
+            m,
+            totalMinutes,
+            totalSeconds: totalMinutes * 60,
+            normalized: `${pad2(h)}:${pad2(m)}`
+        };
+    }
+
+    function normalizePeriod(raw) {
+        if (!raw || typeof raw !== 'object') return null;
+        const name = typeof raw.name === 'string' ? raw.name.trim() : '';
+        const startParsed = parseTimeToMinutes(raw.start);
+        const endParsed = parseTimeToMinutes(raw.end);
+        if (!name || !startParsed || !endParsed) return null;
+        if (endParsed.totalMinutes <= startParsed.totalMinutes) return null;
+
+        return {
+            name,
+            start: startParsed.normalized,
+            end: endParsed.normalized,
+            startH: startParsed.h,
+            startM: startParsed.m,
+            endH: endParsed.h,
+            endM: endParsed.m,
+            startSec: startParsed.totalSeconds,
+            endSec: endParsed.totalSeconds,
+            durationSec: endParsed.totalSeconds - startParsed.totalSeconds
+        };
+    }
+
+    function normalizeTrack(periods) {
+        return periods
+            .map(normalizePeriod)
+            .filter(Boolean)
+            .sort((a, b) => a.startSec - b.startSec || a.endSec - b.endSec);
+    }
+
+    // Turns ['7:50', '9:25', 'Period 1'] rows from MVHS_SETTINGS into periods.
+    function rowsToTrack(rows, label) {
+        return normalizeTrack((rows || []).filter(row => {
+            const ok = Array.isArray(row) && normalizePeriod({ start: row[0], end: row[1], name: row[2] });
+            if (!ok) console.error(`Schedule row skipped in ${label}:`, row);
+            return ok;
+        }).map(([start, end, name]) => ({ start, end, name })));
+    }
+
+    function buildSchedule(id, s) {
+        return {
+            id,
+            name: s.name,
+            shortName: s.shortName,
+            color: s.color,
+            noSchool: !!s.noSchool,
+            endMessage: s.endMessage || '',
+            tracks: [rowsToTrack(s.topBar, `${id} topBar`), rowsToTrack(s.bottomBar, `${id} bottomBar`)]
+        };
+    }
+
+    function getDefaultScheduleConfig() {
+        const presets = {};
+        Object.keys(SETTINGS.schedules).forEach(id => {
+            presets[id] = buildSchedule(id, SETTINGS.schedules[id]);
+        });
+
+        const weeklyDefaults = {};
+        ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].forEach((day, i) => {
+            const id = SETTINGS.weeklySchedule[day];
+            if (!presets[id]) console.error(`weeklySchedule ${day}: no schedule called "${id}"`);
+            weeklyDefaults[String(i)] = id;
+        });
+
+        const dateOverrides = {};
+        Object.keys(SETTINGS.specialDates).forEach(dateKey => {
+            const entry = SETTINGS.specialDates[dateKey];
+            if (typeof entry !== 'string') {
+                dateOverrides[dateKey] = { custom: buildSchedule(`custom-${dateKey}`, entry) };
+            } else {
+                if (!presets[entry]) console.error(`specialDates ${dateKey}: no schedule called "${entry}"`);
+                dateOverrides[dateKey] = { presetId: entry };
+            }
+        });
+
+        return { weeklyDefaults, presets, dateOverrides };
+    }
+
+    const CONFIG = getDefaultScheduleConfig();
+
+    // Special date first, then the weekly schedule, then "no school".
+    function resolveScheduleForDate(date) {
+        const override = CONFIG.dateOverrides[formatDateKey(date)];
+        return (override && (override.custom || CONFIG.presets[override.presetId]))
+            || CONFIG.presets[CONFIG.weeklyDefaults[String(date.getDay())]]
+            || { noSchool: true, endMessage: DEFAULT_END_MESSAGE, tracks: [[], []] };
+    }
+
+    const api = {
+        DEFAULT_END_MESSAGE,
+        parseTimeToMinutes,
+        getDefaultScheduleConfig,
+        resolveScheduleForDate
+    };
+
+    root.MVHSSchedule = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+    </script>
+
+    <!-- ===== CODE: TIME HELPERS ===== -->
+    <script>
+(function (global) {
+    'use strict';
+
+    const MVHS = (global.MVHS = global.MVHS || {});
+
+    function formatTimeRemaining(seconds) {
+        const h = Math.floor(seconds / 3600);
+        const m = Math.floor((seconds % 3600) / 60);
+        const s = seconds % 60;
+
+        if (h >= 1) {
+            return `${h}h ${m}m ${s}s`;
+        } else if (m >= 1) {
+            return `${m}m ${s}s`;
+        } else {
+            return `${s}s`;
+        }
+    }
+
+    function findActivePeriod(periods, currentSeconds) {
+        for (let i = 0; i < periods.length; i++) {
+            const p = periods[i];
+            if (currentSeconds >= p.startSec && currentSeconds < p.endSec) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    function findNextPeriod(periods, currentSeconds) {
+        for (let i = 0; i < periods.length; i++) {
+            const p = periods[i];
+            if (p.startSec > currentSeconds) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    MVHS.Schedules = {
+        formatTimeRemaining,
+        findActivePeriod,
+        findNextPeriod
+    };
+})(window);
+    </script>
+
+    <!-- ===== CODE: WEATHER ===== -->
+    <script>
+(function (global) {
+    'use strict';
+
+    const MVHS = (global.MVHS = global.MVHS || {});
+
+    const WARNING_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>';
+    const WEATHER_EXPIRE_MS = 1800000; // 30 minutes
+    const WEATHER_REFRESH_MS = 600000; // 10 minutes
+
+    class WeatherManager {
+        constructor({ container, iconEl, displayEl, onSnowWeatherChange }) {
+            this.container = container;
+            this.iconEl = iconEl;
+            this.displayEl = displayEl;
+            this.onSnowWeatherChange = onSnowWeatherChange || null;
+
+            this.weatherInterval = null;
+            this.lastWeatherFetchTs = 0;
+            this.lastNwsFetchTs = 0;
+            this.hasWeatherData = false;
+            this.isOwmSnowing = false;
+            this.isNwsSnowAlert = false;
+            this.isWeatherSnowing = false;
+            this.hasNwsAlert = false;
+            this.nwsAlertLabel = "";
+            this.lastWeatherCode = null;
+            this.lastWeatherIconCode = null;
+
+            this._iconCycleTimer = null;
+            this._iconSwapTimeout = null;
+            this._iconShowingWarning = false;
+            this._iconCycleKey = "";
+            this._lastRenderedSvg = null;
+            this._lastRenderedWarning = null;
+            this._lastContainerDisplay = null;
+            this._lastTempStr = null;
+            this._isFetching = false;
+            this._pausedByHidden = false;
+            this._activeCycleWeatherSvg = null;
+        }
+
+        init() {
+            this.updateContainerVisibility();
+            this.fetchWeather();
+            this.weatherInterval = setInterval(() => {
+                if (!document.hidden) {
+                    this.fetchWeather();
+                }
+            }, WEATHER_REFRESH_MS);
+            window.addEventListener('online', () => {
+                this.fetchWeather();
+            });
+        }
+
+        refreshIfStale() {
+            if (navigator.onLine === false) return;
+            const age = this.lastWeatherFetchTs > 0 ? (Date.now() - this.lastWeatherFetchTs) : Infinity;
+            if (!this.hasWeatherData || age >= WEATHER_REFRESH_MS) {
+                this.fetchWeather();
+            }
+        }
+
+        filterNwsAlerts(features) {
+            if (!Array.isArray(features)) return [];
+            return features.filter(f => {
+                const props = f && f.properties;
+                if (!props) return false;
+                const status = String(props.status || '').toLowerCase();
+                const msgType = String(props.messageType || '').toLowerCase();
+                const event = String(props.event || '').toLowerCase();
+                if (status !== 'actual' || msgType === 'cancel') return false;
+                return (event.includes('warning') || event.includes('advisory')) && !event.includes('watch');
+            });
+        }
+
+        isSnowNwsEvent(eventName) {
+            const event = String(eventName || '').toLowerCase();
+            if (!event) return false;
+            return (
+                event.includes('blizzard') ||
+                event.includes('snow squall') ||
+                event.includes('winter storm') ||
+                event.includes('winter weather') ||
+                event.includes('lake effect snow') ||
+                event.includes('snow')
+            );
+        }
+
+        selectWeatherCondition(weatherList) {
+            if (!Array.isArray(weatherList) || weatherList.length === 0) {
+                return { isSnowing: false, code: null, iconCode: null };
+            }
+            const snowEntry = weatherList.find(item => item && typeof item.id === 'number' && item.id >= 600 && item.id < 700);
+            const chosen = snowEntry || weatherList[0];
+            return {
+                isSnowing: !!snowEntry,
+                code: chosen && typeof chosen.id === 'number' ? chosen.id : null,
+                iconCode: chosen && typeof chosen.icon === 'string' ? chosen.icon : null
+            };
+        }
+
+        syncSnowWeatherFlag() {
+            const next = !!(this.isOwmSnowing || this.isNwsSnowAlert);
+            this.isWeatherSnowing = next;
+            if (this.onSnowWeatherChange) {
+                this.onSnowWeatherChange(next);
+            }
+        }
+
+        updateContainerVisibility() {
+            if (!this.container) return;
+            const nextDisplay = this.hasWeatherData ? 'inline-flex' : 'none';
+            if (this._lastContainerDisplay !== nextDisplay) {
+                this.container.style.display = nextDisplay;
+                this._lastContainerDisplay = nextDisplay;
+            }
+        }
+
+        async fetchWeather() {
+            if (this._isFetching) return;
+            const CONFIG = MVHS.CONFIG;
+
+            if (CONFIG.WEATHER_API_KEY === "YOUR_OPENWEATHERMAP_API_KEY") {
+                if (this.displayEl) {
+                    this.displayEl.textContent = "72°";
+                    this.displayEl.style.display = 'inline-block';
+                    this._lastTempStr = "72°";
+                }
+                this.hasWeatherData = true;
+                this.lastWeatherCode = null;
+                this.lastWeatherIconCode = null;
+                this.isOwmSnowing = false;
+                this.isNwsSnowAlert = false;
+                this.hasNwsAlert = false;
+                this.nwsAlertLabel = "";
+                this.lastWeatherFetchTs = Date.now();
+                this.syncSnowWeatherFlag();
+                this.updateContainerVisibility();
+                this.updateWeatherIcon();
+                return;
+            }
+
+            this._isFetching = true;
+            try {
+                // Fetch OpenWeatherMap and NWS alerts in parallel to cut network latency
+                const owmUrl = `https://api.openweathermap.org/data/2.5/weather?lat=${CONFIG.LAT}&lon=${CONFIG.LON}&appid=${CONFIG.WEATHER_API_KEY}&units=imperial`;
+                const nwsUrl = `https://api.weather.gov/alerts/active?point=${CONFIG.LAT},${CONFIG.LON}`;
+
+                const [owmResult, nwsResult] = await Promise.allSettled([
+                    fetch(owmUrl).then(res => {
+                        if (!res.ok) throw new Error(`Weather HTTP ${res.status}`);
+                        return res.json();
+                    }),
+                    fetch(nwsUrl, { headers: { 'Accept': 'application/geo+json' } }).then(res => {
+                        if (!res.ok) return null;
+                        return res.json();
+                    })
+                ]);
+
+                if (owmResult.status === 'fulfilled') {
+                    const data = owmResult.value;
+                    if (this.displayEl && data && data.main && typeof data.main.temp === 'number') {
+                        const tempStr = `${Math.round(data.main.temp)}°`;
+                        if (this._lastTempStr !== tempStr) {
+                            this.displayEl.textContent = tempStr;
+                            this._lastTempStr = tempStr;
+                        }
+                        this.displayEl.style.display = 'inline-block';
+                        this.lastWeatherFetchTs = Date.now();
+                        this.hasWeatherData = true;
+
+                        const cond = this.selectWeatherCondition(data.weather);
+                        this.lastWeatherCode = cond.code;
+                        this.lastWeatherIconCode = cond.iconCode;
+                        this.isOwmSnowing = cond.isSnowing;
+                    } else {
+                        this._expireOwmIfStale();
+                    }
+                } else {
+                    console.warn("Weather fetch failed", owmResult.reason);
+                    this._expireOwmIfStale();
+                }
+
+                if (nwsResult.status === 'fulfilled' && nwsResult.value) {
+                    const nwsData = nwsResult.value;
+                    const activeWarningsOrAdvisories = this.filterNwsAlerts(nwsData.features);
+                    this.hasNwsAlert = activeWarningsOrAdvisories.length > 0;
+                    this.nwsAlertLabel = activeWarningsOrAdvisories
+                        .map(f => f.properties && f.properties.event)
+                        .filter(Boolean)
+                        .join(', ');
+                    this.isNwsSnowAlert = activeWarningsOrAdvisories.some(
+                        f => this.isSnowNwsEvent(f && f.properties && f.properties.event)
+                    );
+                    this.lastNwsFetchTs = Date.now();
+                } else if (nwsResult.status === 'rejected') {
+                    console.warn("NWS alert fetch failed", nwsResult.reason);
+                }
+
+                this.syncSnowWeatherFlag();
+                this.updateContainerVisibility();
+                this.updateWeatherIcon(this.lastWeatherCode, this.lastWeatherIconCode);
+            } finally {
+                this._isFetching = false;
+            }
+        }
+
+        _expireOwmIfStale() {
+            const hasFreshWeather = this.hasWeatherData && this.lastWeatherFetchTs > 0 && (Date.now() - this.lastWeatherFetchTs <= WEATHER_EXPIRE_MS);
+            if (!hasFreshWeather) {
+                this.hasWeatherData = false;
+                this.lastWeatherCode = null;
+                this.lastWeatherIconCode = null;
+                this.isOwmSnowing = false;
+            }
+        }
+
+        getWarningSvg() {
+            return WARNING_SVG;
+        }
+
+        getWeatherSvg(code, iconCode) {
+            if (typeof code !== 'number' || Number.isNaN(code)) return null;
+            const isNight = typeof iconCode === 'string' && iconCode.endsWith('n');
+
+            if (code >= 200 && code <= 232) {
+                return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 16.9A5 5 0 0 0 18 7h-1.26a8 8 0 1 0-11.62 9"/><polyline points="13 11 9 17 15 17 11 23"/></svg>';
+            }
+            if ((code >= 300 && code <= 321) || (code >= 500 && code <= 531)) {
+                return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/></svg>';
+            }
+            if (code >= 600 && code <= 622) {
+                return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M8 15h.01"/><path d="M8 19h.01"/><path d="M12 17h.01"/><path d="M12 21h.01"/><path d="M16 15h.01"/><path d="M16 19h.01"/></svg>';
+            }
+            if (code === 701 || code === 711 || code === 721 || code === 741) {
+                return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M3 19h18"/><path d="M5 22h14"/></svg>';
+            }
+            if (code === 800) {
+                if (isNight) {
+                    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+                }
+                return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
+            }
+            if (code === 801 || code === 802) {
+                if (isNight) {
+                    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 16a3 3 0 0 1 0 6H7a5 5 0 1 1 4.9-6z"/><path d="M18.376 14.512a6 6 0 0 0 3.461-4.127c.148-.625-.659-.97-1.248-.714a4 4 0 0 1-5.259-5.26c.255-.589-.09-1.395-.716-1.248a6 6 0 0 0-4.594 5.36"/></svg>';
+                }
+                return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="M20 12h2"/><path d="m19.07 4.93-1.41 1.41"/><path d="M15.947 12.65a4 4 0 0 0-5.925-4.128"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z"/></svg>';
+            }
+            if (code === 803 || code === 804) {
+                return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>';
+            }
+            return null;
+        }
+
+        stopWeatherIconCycle() {
+            if (this._iconCycleTimer) {
+                clearInterval(this._iconCycleTimer);
+                this._iconCycleTimer = null;
+            }
+            if (this._iconSwapTimeout) {
+                clearTimeout(this._iconSwapTimeout);
+                this._iconSwapTimeout = null;
+            }
+            this._iconCycleKey = "";
+            this._activeCycleWeatherSvg = null;
+            if (this.iconEl) {
+                this.iconEl.classList.remove('weather-icon-fading');
+            }
+        }
+
+        pauseIconCycle() {
+            if (this._iconCycleTimer) {
+                clearInterval(this._iconCycleTimer);
+                this._iconCycleTimer = null;
+                this._pausedByHidden = true;
+            }
+            if (this._iconSwapTimeout) {
+                clearTimeout(this._iconSwapTimeout);
+                this._iconSwapTimeout = null;
+            }
+        }
+
+        resumeIconCycle() {
+            if (this._pausedByHidden) {
+                this._pausedByHidden = false;
+                if (this.hasNwsAlert && this._activeCycleWeatherSvg) {
+                    this._startIconCycleTimer(this._activeCycleWeatherSvg);
+                }
+            }
+        }
+
+        renderWeatherIconSlot(showWarning, weatherSvg) {
+            if (!this.iconEl) return;
+            const targetSvg = showWarning ? WARNING_SVG : (weatherSvg || '');
+            const targetWarn = !!showWarning;
+            if (this._lastRenderedSvg === targetSvg && this._lastRenderedWarning === targetWarn) {
+                return;
+            }
+            this._lastRenderedSvg = targetSvg;
+            this._lastRenderedWarning = targetWarn;
+
+            if (showWarning) {
+                this.iconEl.innerHTML = WARNING_SVG;
+                this.iconEl.classList.add('weather-warning');
+                this.iconEl.style.display = 'inline-flex';
+                this.iconEl.dataset.iconState = 'warning';
+            } else if (weatherSvg) {
+                this.iconEl.innerHTML = weatherSvg;
+                this.iconEl.classList.remove('weather-warning');
+                this.iconEl.style.display = 'inline-flex';
+                this.iconEl.dataset.iconState = 'weather';
+            } else {
+                this.iconEl.innerHTML = '';
+                this.iconEl.classList.remove('weather-warning');
+                this.iconEl.style.display = 'none';
+                delete this.iconEl.dataset.iconState;
+            }
+        }
+
+        _startIconCycleTimer(weatherSvg) {
+            if (this._iconCycleTimer) clearInterval(this._iconCycleTimer);
+            const swapIcon = () => {
+                if (document.hidden) return;
+                if (!this.hasNwsAlert || !this.iconEl) {
+                    this.stopWeatherIconCycle();
+                    return;
+                }
+                const nextShowWarning = !this._iconShowingWarning;
+                this._iconShowingWarning = nextShowWarning;
+                const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+                if (reducedMotion) {
+                    this.renderWeatherIconSlot(nextShowWarning, weatherSvg);
+                } else {
+                    this.iconEl.classList.add('weather-icon-fading');
+                    this._iconSwapTimeout = setTimeout(() => {
+                        this._iconSwapTimeout = null;
+                        if (!this.iconEl || !this.hasNwsAlert) return;
+                        this.renderWeatherIconSlot(nextShowWarning, weatherSvg);
+                        this.iconEl.classList.remove('weather-icon-fading');
+                    }, 220);
+                }
+            };
+            this._iconCycleTimer = setInterval(swapIcon, 3500);
+        }
+
+        updateWeatherIcon(code = this.lastWeatherCode, iconCode = this.lastWeatherIconCode) {
+            if (!this.iconEl) return;
+            const weatherSvg = this.getWeatherSvg(code, iconCode);
+
+            if (this.hasNwsAlert) {
+                const alertTitle = this.nwsAlertLabel
+                    ? `Active Weather Alert: ${this.nwsAlertLabel}`
+                    : 'Active NWS Weather Warning/Advisory';
+                this.iconEl.title = alertTitle;
+
+                if (weatherSvg) {
+                    const cycleKey = `${code}|${iconCode || ''}|${this.nwsAlertLabel}`;
+                    if ((this._iconCycleTimer || this._pausedByHidden) && this._iconCycleKey === cycleKey) {
+                        return;
+                    }
+
+                    this.stopWeatherIconCycle();
+                    this._iconCycleKey = cycleKey;
+                    this._activeCycleWeatherSvg = weatherSvg;
+                    this._iconShowingWarning = true;
+                    this.renderWeatherIconSlot(true, weatherSvg);
+
+                    if (!document.hidden) {
+                        this._startIconCycleTimer(weatherSvg);
+                    } else {
+                        this._pausedByHidden = true;
+                    }
+                    return;
+                }
+
+                this.stopWeatherIconCycle();
+                this.renderWeatherIconSlot(true, null);
+                return;
+            }
+
+            this.stopWeatherIconCycle();
+            this.iconEl.removeAttribute('title');
+            this.renderWeatherIconSlot(false, weatherSvg);
+        }
+
+        checkExpiration(nowMs) {
+            const now = nowMs || Date.now();
+            if (this.lastNwsFetchTs > 0 && (now - this.lastNwsFetchTs > WEATHER_EXPIRE_MS)) {
+                this.hasNwsAlert = false;
+                this.nwsAlertLabel = "";
+                this.isNwsSnowAlert = false;
+                this.lastNwsFetchTs = 0;
+                this.syncSnowWeatherFlag();
+                this.updateWeatherIcon();
+            }
+            if (this.lastWeatherFetchTs > 0 && (now - this.lastWeatherFetchTs > WEATHER_EXPIRE_MS)) {
+                this.hasWeatherData = false;
+                this.lastWeatherFetchTs = 0;
+                this.lastWeatherCode = null;
+                this.lastWeatherIconCode = null;
+                this.isOwmSnowing = false;
+                this.hasNwsAlert = false;
+                this.nwsAlertLabel = "";
+                this.isNwsSnowAlert = false;
+                this.lastNwsFetchTs = 0;
+                this.stopWeatherIconCycle();
+                this.updateContainerVisibility();
+                this.updateWeatherIcon();
+                this.syncSnowWeatherFlag();
+            }
+        }
+    }
+
+    MVHS.WeatherManager = WeatherManager;
+})(window);
+    </script>
+
+    <!-- ===== CODE: SNOW ===== -->
+    <script>
+(function (global) {
+    'use strict';
+
+    const MVHS = (global.MVHS = global.MVHS || {});
+
+    const TARGET_FRAME_MS = 1000 / 30; // 30 FPS cap: smooth snow at half the CPU/GPU cost
+    const ALPHA_TIERS = [0.24, 0.36, 0.48];
+    const TWO_PI = Math.PI * 2;
+
+    class SnowController {
+        constructor(canvas) {
+            this.canvas = canvas;
+            this.ctx = null;
+
+            this.isWeatherSnowing = false;
+            this.perfThrottled = false;
+
+            this._raf = null;
+            this._active = false;
+            this._pausedByHidden = false;
+            this._particles = [];
+            this._lastTs = 0;
+            this._lastDrawTs = 0;
+            this._slowFrames = 0;
+            this._canvasWidth = 0;
+            this._canvasHeight = 0;
+            this._cssWidth = 0;
+            this._cssHeight = 0;
+            this._dpr = 1;
+
+            this._motionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+            if (this._motionQuery) {
+                const onMotionChange = () => this.updateState();
+                if (this._motionQuery.addEventListener) {
+                    this._motionQuery.addEventListener('change', onMotionChange);
+                } else if (this._motionQuery.addListener) {
+                    this._motionQuery.addListener(onMotionChange);
+                }
+            }
+        }
+
+        isActive() {
+            return this._active;
+        }
+
+        setWeatherSnowing(snowing) {
+            this.isWeatherSnowing = !!snowing;
+            this.updateState();
+        }
+
+        canRun() {
+            if (this.perfThrottled) return false;
+            if (this._motionQuery && this._motionQuery.matches) return false;
+            if (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) return false;
+            if (navigator.deviceMemory && navigator.deviceMemory <= 2) return false;
+            return true;
+        }
+
+        updateState() {
+            if (this.isWeatherSnowing && this.canRun()) {
+                this.start();
+            } else {
+                this.stop();
+            }
+        }
+
+        resize() {
+            if (!this.canvas) return;
+            const cssW = window.innerWidth;
+            const cssH = window.innerHeight;
+            // Cap backing resolution to <= 1920x1080 on 4K displays (4x less VRAM & fill-rate)
+            const maxDpr = cssW >= 1280 ? 1 : 1.25;
+            let dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+            if (cssW * dpr > 1920) dpr = 1920 / cssW;
+            if (cssH * dpr > 1080) dpr = Math.min(dpr, 1080 / cssH);
+
+            const w = Math.max(1, Math.floor(cssW * dpr));
+            const h = Math.max(1, Math.floor(cssH * dpr));
+
+            this._cssWidth = cssW;
+            this._cssHeight = cssH;
+            this._dpr = dpr;
+
+            if (this._canvasWidth !== w || this._canvasHeight !== h) {
+                this.canvas.width = w;
+                this.canvas.height = h;
+                this._canvasWidth = w;
+                this._canvasHeight = h;
+            }
+            if (this.ctx) {
+                this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+        }
+
+        start() {
+            if (!this.canvas) return;
+            if (this._active) return;
+
+            const ctx = this.ctx || this.canvas.getContext('2d');
+            if (!ctx) return;
+            this.ctx = ctx;
+
+            this._active = true;
+            this.canvas.style.display = 'block';
+            this.resize();
+
+            const w = this._cssWidth || window.innerWidth;
+            const h = this._cssHeight || window.innerHeight;
+            const count = Math.min(45, Math.max(20, Math.floor(w / 42)));
+
+            // Group particles by alpha tier so we only issue 3 fill() calls per frame
+            this._particles = [];
+            for (let t = 0; t < ALPHA_TIERS.length; t++) {
+                this._particles.push([]);
+            }
+            for (let i = 0; i < count; i++) {
+                const tier = i % ALPHA_TIERS.length;
+                this._particles[tier].push({
+                    x: Math.random() * w,
+                    y: Math.random() * h,
+                    r: 1.4 + Math.random() * 2.2,
+                    vy: 18 + Math.random() * 26,
+                    vx: (Math.random() - 0.5) * 14,
+                    phase: Math.random() * TWO_PI
+                });
+            }
+
+            if (document.hidden) {
+                this._pausedByHidden = true;
+                return;
+            }
+            this._startLoop();
+        }
+
+        _startLoop() {
+            if (this._raf || this._timer || !this._active) return;
+            const ctx = this.ctx;
+            const now0 = performance.now();
+            this._lastTs = now0;
+            this._slowFrames = 0;
+            ctx.setTransform(this._dpr, 0, 0, this._dpr, 0, 0);
+
+            const scheduleNext = () => {
+                if (!this._active || document.hidden) return;
+                this._timer = setTimeout(() => {
+                    this._timer = null;
+                    if (!this._active || document.hidden) return;
+                    this._raf = requestAnimationFrame(draw);
+                }, TARGET_FRAME_MS);
+            };
+
+            const draw = (now) => {
+                this._raf = null;
+                if (!this._active) return;
+                if (document.hidden) {
+                    this._pausedByHidden = true;
+                    return;
+                }
+
+                const dtMs = now - this._lastTs;
+                this._lastTs = now;
+
+                // Watchdog: if frames consistently take > 75ms (< 13 FPS), disable snow
+                if (dtMs > 75 && dtMs < 500) {
+                    this._slowFrames++;
+                    if (this._slowFrames >= 15) {
+                        this.perfThrottled = true;
+                        this.stop();
+                        return;
+                    }
+                } else if (dtMs <= 75) {
+                    if (this._slowFrames > 0) this._slowFrames--;
+                }
+
+                const dt = Math.min(dtMs / 1000, 0.06);
+                const w = this._cssWidth;
+                const h = this._cssHeight;
+
+                ctx.clearRect(0, 0, w, h);
+                ctx.fillStyle = '#ffffff';
+
+                for (let t = 0; t < ALPHA_TIERS.length; t++) {
+                    const bucket = this._particles[t];
+                    ctx.globalAlpha = ALPHA_TIERS[t];
+                    ctx.beginPath();
+                    for (let i = 0; i < bucket.length; i++) {
+                        const p = bucket[i];
+                        p.phase += dt * 0.8;
+                        p.x += (p.vx + Math.sin(p.phase) * 8) * dt;
+                        p.y += p.vy * dt;
+
+                        if (p.y > h + 6) {
+                            p.y = -6;
+                            p.x = Math.random() * w;
+                        }
+                        if (p.x > w + 6) p.x = -6;
+                        else if (p.x < -6) p.x = w + 6;
+
+                        ctx.moveTo(p.x + p.r, p.y);
+                        ctx.arc(p.x, p.y, p.r, 0, TWO_PI);
+                    }
+                    ctx.fill();
+                }
+
+                scheduleNext();
+            };
+
+            this._raf = requestAnimationFrame(draw);
+        }
+
+        pause() {
+            if (this._timer) {
+                clearTimeout(this._timer);
+                this._timer = null;
+                this._pausedByHidden = true;
+            }
+            if (this._raf) {
+                cancelAnimationFrame(this._raf);
+                this._raf = null;
+                this._pausedByHidden = true;
+            }
+        }
+
+        resume() {
+            if (this._active && this._pausedByHidden && !document.hidden) {
+                this._pausedByHidden = false;
+                this._startLoop();
+            }
+        }
+
+        stop() {
+            this._active = false;
+            this._pausedByHidden = false;
+            if (this._timer) {
+                clearTimeout(this._timer);
+                this._timer = null;
+            }
+            if (this._raf) {
+                cancelAnimationFrame(this._raf);
+                this._raf = null;
+            }
+            if (this.canvas) {
+                if (this.ctx) {
+                    this.ctx.setTransform(1, 0, 0, 1, 0, 0);
+                    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                }
+                this.canvas.style.display = 'none';
+            }
+            this._particles = [];
+        }
+    }
+
+    MVHS.SnowController = SnowController;
+})(window);
+    </script>
+
+    <!-- ===== CODE: TOAST ===== -->
+    <script>
+(function (global) {
+    'use strict';
+
+    const MVHS = (global.MVHS = global.MVHS || {});
+
+    class ToastManager {
+        constructor({ toastEl, textEl, closeBtn, liveRegion, fallbackFocusEl }) {
+            this.toastEl = toastEl;
+            this.textEl = textEl;
+            this.closeBtn = closeBtn;
+            this.liveRegion = liveRegion;
+            this.fallbackFocusEl = fallbackFocusEl;
+
+            this._dismissTimer = null;
+            this._pausedByFocus = false;
+            this._pausedByHover = false;
+            this._priorFocus = null;
+            this._supportsDisplayTransition = undefined;
+            this._polyfillLoaded = false;
+        }
+
+        init() {
+            if (!this.toastEl) return;
+
+            this.toastEl.addEventListener('focusin', () => {
+                this._pausedByFocus = true;
+                this.clearDismissTimer();
+            });
+
+            this.toastEl.addEventListener('focusout', (e) => {
+                if (!this.toastEl.contains(e.relatedTarget)) {
+                    this._pausedByFocus = false;
+                    if (this.isOpen()) {
+                        this.scheduleDismiss();
+                    }
+                }
+            });
+
+            this.toastEl.addEventListener('mouseenter', () => {
+                this._pausedByHover = true;
+                this.clearDismissTimer();
+            });
+
+            this.toastEl.addEventListener('mouseleave', () => {
+                this._pausedByHover = false;
+                if (this.isOpen()) {
+                    this.scheduleDismiss();
+                }
+            });
+
+            this.toastEl.addEventListener('toggle', (e) => {
+                if (e.newState === 'closed') {
+                    this.clearDismissTimer();
+                    this._pausedByFocus = false;
+                    this._pausedByHover = false;
+                }
+            });
+
+            if (this.closeBtn) {
+                this.closeBtn.addEventListener('click', (e) => {
+                    const hadFocus = this.toastEl.contains(document.activeElement);
+                    if (!this.supportsTopLayerExit()) {
+                        e.preventDefault();
+                        this.hide(hadFocus);
+                    } else if (hadFocus) {
+                        requestAnimationFrame(() => this.restoreFocus());
+                    }
+                });
+            }
+        }
+
+        _ensurePolyfill() {
+            if (this._polyfillLoaded) return;
+            this._polyfillLoaded = true;
+            if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
+                import('https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js').catch(() => {});
+            }
+        }
+
+        canTransitionDisplay() {
+            if (this._supportsDisplayTransition !== undefined) {
+                return this._supportsDisplayTransition;
+            }
+            if (!window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) {
+                this._supportsDisplayTransition = false;
+                return false;
+            }
+            const probe = document.createElement('div');
+            probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
+            document.body.appendChild(probe);
+            getComputedStyle(probe).display;
+            probe.style.display = 'none';
+            this._supportsDisplayTransition = getComputedStyle(probe).display === 'block';
+            probe.remove();
+            return this._supportsDisplayTransition;
+        }
+
+        supportsTopLayerExit() {
+            return !!(window.CSS?.supports?.('overlay', 'auto') && this.canTransitionDisplay());
+        }
+
+        isOpen() {
+            if (!this.toastEl) return false;
+            try {
+                return this.toastEl.matches(':popover-open');
+            } catch (e) {
+                return this.toastEl.classList.contains(':popover-open');
+            }
+        }
+
+        clearDismissTimer() {
+            if (this._dismissTimer) {
+                clearTimeout(this._dismissTimer);
+                this._dismissTimer = null;
+            }
+        }
+
+        scheduleDismiss(delayMs = 3000) {
+            this.clearDismissTimer();
+            if (this._pausedByFocus || this._pausedByHover) return;
+            this._dismissTimer = setTimeout(() => {
+                if (!this._pausedByFocus && !this._pausedByHover) {
+                    this.hide(false);
+                }
+            }, delayMs);
+        }
+
+        restoreFocus() {
+            const target = this._priorFocus && this._priorFocus.isConnected
+                ? this._priorFocus
+                : this.fallbackFocusEl;
+            if (target && typeof target.focus === 'function') {
+                target.focus();
+            }
+        }
+
+        announce(message) {
+            if (typeof document.ariaNotify === 'function') {
+                try {
+                    document.ariaNotify(message);
+                    return;
+                } catch (e) {}
+            }
+            if (this.liveRegion) {
+                this.liveRegion.textContent = '';
+                requestAnimationFrame(() => {
+                    if (this.liveRegion) {
+                        this.liveRegion.textContent = message;
+                    }
+                });
+            }
+        }
+
+        show(message, triggerEl = null) {
+            if (!this.toastEl || !this.textEl) return;
+
+            this._ensurePolyfill();
+            this._priorFocus = triggerEl || document.activeElement;
+            this.toastEl.removeAttribute('data-closing');
+            this.textEl.textContent = message;
+
+            if (!this.isOpen()) {
+                try {
+                    if (typeof this.toastEl.showPopover === 'function') {
+                        this.toastEl.showPopover();
+                    } else {
+                        this.toastEl.classList.add(':popover-open');
+                    }
+                } catch (e) {
+                    this.toastEl.classList.add(':popover-open');
+                }
+            }
+
+            this.announce(message);
+            this.scheduleDismiss(3000);
+        }
+
+        async hide(shouldRestoreFocus = false) {
+            if (!this.toastEl || !this.isOpen()) return;
+            this.clearDismissTimer();
+
+            const hadFocus = shouldRestoreFocus || this.toastEl.contains(document.activeElement);
+
+            if (!this.supportsTopLayerExit()) {
+                this.toastEl.setAttribute('data-closing', '');
+                const animations = typeof this.toastEl.getAnimations === 'function'
+                    ? this.toastEl.getAnimations({ subtree: true })
+                    : [];
+                if (animations.length > 0) {
+                    await Promise.race([
+                        Promise.allSettled(animations.map((a) => a.finished)),
+                        new Promise((r) => setTimeout(r, 1000)),
+                    ]);
+                }
+                if (!this.toastEl.hasAttribute('data-closing')) return;
+                this.toastEl.removeAttribute('data-closing');
+            }
+
+            try {
+                if (typeof this.toastEl.hidePopover === 'function') {
+                    this.toastEl.hidePopover();
+                } else {
+                    this.toastEl.classList.remove(':popover-open');
+                }
+            } catch (e) {
+                this.toastEl.classList.remove(':popover-open');
+            }
+
+            if (hadFocus) {
+                this.restoreFocus();
+            }
+        }
+    }
+
+    MVHS.ToastManager = ToastManager;
+})(window);
+    </script>
+
+    <!-- ===== CODE: TRACKER ===== -->
+    <script>
+(function (global) {
+    'use strict';
+
+    const MVHS = (global.MVHS = global.MVHS || {});
+    const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    class ScheduleTracker {
+        constructor() {
+            document.title = "Schedule Tracker";
+            this.schedules = [];
+            this.lastDay = -1;
+            this.lastDateKey = "";
+            this.resolvedSchedule = null;
+            this.autoRefreshTimes = global.MVHS_SETTINGS.autoRefreshTimes
+                .map(t => global.MVHSSchedule.parseTimeToMinutes(t))
+                .filter(Boolean)
+                .map(t => t.normalized);
+            this._autoRefreshStaggerMs = Math.floor(Math.random() * 30000);
+            this._hardRefreshInProgress = false;
+            this.clock24h = localStorage.getItem('mvhs_clock_24h') === 'true';
+            this.updateTimer = null;
+            this.lastDateDay = -1;
+            this.lastDayOfWeek = -1;
+            this._lastWeatherExpireCheck = 0;
+            this._resizeRaf = null;
+
+            // Cache DOM elements once at startup
+            this.dateContainer = document.getElementById("date-container");
+            this.dateDisplay = document.getElementById("date-display");
+            this.clockDisplay = document.getElementById("clock-display");
+            this.weatherContainer = document.getElementById("weather-container");
+            this.weatherIconEl = document.getElementById("weather-icon");
+            this.weatherDisplay = document.getElementById("weather-display");
+            this.endMessage = document.getElementById('end');
+            this.scheduleWrapper = document.querySelector('.schedule-wrapper');
+            this.snowCanvas = document.getElementById("snow-canvas");
+            this.totalTimeRemaining = document.querySelector(".total-time-remaining");
+            this.totalTimeContainer = document.getElementById("total-time-container");
+            this.trackerItems = Array.from(document.querySelectorAll('.tracker-item')).map(item => ({
+                container: item,
+                title: item.querySelector('.period'),
+                bar: item.querySelector('.progress_bar'),
+                time: item.querySelector('.progress_time'),
+                rippleTimer: null
+            }));
+
+            this.lastState = {
+                dateStr: "",
+                clockStr: "",
+                totalTimeStr: "",
+                totalTimeVisible: false,
+                endVisible: false,
+                items: [{ pct: -1 }, { pct: -1 }]
+            };
+            this.lastActivePeriods = [null, null];
+            // Sub-controllers
+            this.snow = new MVHS.SnowController(this.snowCanvas);
+
+            this.weather = new MVHS.WeatherManager({
+                container: this.weatherContainer,
+                iconEl: this.weatherIconEl,
+                displayEl: this.weatherDisplay,
+                onSnowWeatherChange: (isSnowing) => {
+                    this.snow.setWeatherSnowing(isSnowing);
+                }
+            });
+
+            this.toast = new MVHS.ToastManager({
+                toastEl: document.getElementById("clock-mode-toast"),
+                textEl: document.getElementById("clock-mode-toast-text"),
+                closeBtn: document.getElementById("clock-mode-toast-close"),
+                liveRegion: document.getElementById("toast-live-region"),
+                fallbackFocusEl: this.clockDisplay
+            });
+            this.toast.init();
+
+            this._setupClockToggle();
+            this._setupResizeHandlers();
+            this.setupVisibilityHandler();
+            this.setupRippleListeners();
+        }
+
+        _setupClockToggle() {
+            if (!this.clockDisplay) return;
+            this.clockDisplay.style.cursor = 'pointer';
+            this.updateClockTooltip();
+            const toggleClockMode = () => {
+                this.clock24h = !this.clock24h;
+                try {
+                    localStorage.setItem('mvhs_clock_24h', this.clock24h ? 'true' : 'false');
+                } catch (e) {}
+                this.updateClockTooltip();
+                this.updateUI(true);
+                const message = this.clock24h
+                    ? 'Switched to 24-hour mode'
+                    : 'Switched to 12-hour mode';
+                this.toast.show(message, this.clockDisplay);
+            };
+            this.clockDisplay.addEventListener('click', toggleClockMode);
+            this.clockDisplay.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    toggleClockMode();
+                }
+            });
+        }
+
+        _setupResizeHandlers() {
+            window.addEventListener('resize', () => {
+                if (this._resizeRaf) return;
+                this._resizeRaf = requestAnimationFrame(() => {
+                    this._resizeRaf = null;
+                    this.snow.resize();
+                });
+            }, { passive: true });
+        }
+
+        setupRippleListeners() {
+            this.trackerItems.forEach((item, idx) => {
+                if (item.time) {
+                    item.time.title = "Click to trigger ripple";
+                    item.time.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        this.triggerRipple(idx);
+                    });
+                }
+            });
+        }
+
+        triggerRipple(idx) {
+            const item = this.trackerItems[idx];
+            if (!item || !item.bar) return;
+            if (item.rippleTimer) {
+                clearTimeout(item.rippleTimer);
+                item.rippleTimer = null;
+            }
+            item.bar.classList.remove('ripple-active');
+            // Use double-rAF instead of synchronous offsetWidth forced reflow
+            requestAnimationFrame(() => {
+                if (!item.bar) return;
+                item.bar.classList.add('ripple-active');
+                item.rippleTimer = setTimeout(() => {
+                    item.rippleTimer = null;
+                    if (item.bar) item.bar.classList.remove('ripple-active');
+                }, 950);
+            });
+        }
+
+        async init() {
+            this.weather.init();
+            this.loadSchedules();
+            this.startUpdateLoop();
+        }
+
+        setupVisibilityHandler() {
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) {
+                    this.snow.resume();
+                    this.weather.resumeIconCycle();
+                    this.updateUI(true);
+                    this.scheduleNextTick();
+                    this.weather.refreshIfStale();
+                } else {
+                    if (this.updateTimer) {
+                        clearTimeout(this.updateTimer);
+                        this.updateTimer = null;
+                    }
+                    this.snow.pause();
+                    this.weather.pauseIconCycle();
+                }
+            });
+        }
+
+        getExactNow() {
+            return new Date();
+        }
+
+        checkAutoHardRefresh() {
+            if (this._hardRefreshInProgress) return;
+            const wallNow = this.getExactNow();
+            const hh = String(wallNow.getHours()).padStart(2, '0');
+            const mm = String(wallNow.getMinutes()).padStart(2, '0');
+            const currentHHMM = `${hh}:${mm}`;
+            if (!this.autoRefreshTimes.includes(currentHHMM)) return;
+
+            const dateKey = `${wallNow.getFullYear()}-${String(wallNow.getMonth() + 1).padStart(2, '0')}-${String(wallNow.getDate()).padStart(2, '0')}`;
+            const slotKey = `${dateKey}_${currentHHMM}`;
+            try {
+                if (localStorage.getItem('mvhs_last_auto_refresh_slot') === slotKey) return;
+                localStorage.setItem('mvhs_last_auto_refresh_slot', slotKey);
+            } catch (e) {
+                // Ignore storage errors
+            }
+
+            this._hardRefreshInProgress = true;
+            setTimeout(() => {
+                this.performHardRefresh();
+            }, this._autoRefreshStaggerMs);
+        }
+
+        async performHardRefresh() {
+            try {
+                if ('caches' in window && typeof caches.keys === 'function') {
+                    const keys = await caches.keys();
+                    await Promise.all(keys.map((k) => caches.delete(k)));
+                }
+            } catch (e) {
+                // Ignore CacheStorage errors
+            }
+
+            try {
+                await fetch(window.location.pathname, { cache: 'reload' });
+            } catch (e) {
+                // Ignore fetch errors
+            }
+
+            const url = new URL(window.location.href);
+            url.searchParams.set('v', String(Date.now()));
+            window.location.replace(url.toString());
+        }
+
+        formatTimeRemaining(seconds) {
+            return MVHS.Schedules.formatTimeRemaining(seconds);
+        }
+
+        loadSchedules() {
+            const now = this.getExactNow();
+            const resolved = global.MVHSSchedule.resolveScheduleForDate(now);
+            this.resolvedSchedule = resolved;
+            this.schedules = resolved.noSchool ? [[], []] : resolved.tracks;
+            if (this.endMessage) {
+                this.endMessage.textContent = resolved.endMessage || global.MVHSSchedule.DEFAULT_END_MESSAGE;
+            }
+        }
+
+        startUpdateLoop() {
+            this.updateUI(true);
+            this.scheduleNextTick();
+        }
+
+        scheduleNextTick() {
+            if (this.updateTimer) {
+                clearTimeout(this.updateTimer);
+                this.updateTimer = null;
+            }
+            if (document.hidden) return;
+
+            const currentMs = Date.now();
+            const msIntoSecond = ((currentMs % 1000) + 1000) % 1000;
+            const delay = msIntoSecond === 0 ? 1000 : (1000 - msIntoSecond + 1);
+
+            this.updateTimer = setTimeout(() => {
+                this.updateTimer = null;
+                if (!document.hidden) {
+                    this.updateUI();
+                    this.scheduleNextTick();
+                }
+            }, delay);
+        }
+
+        updateTotalTimeRemaining(now, currentSeconds) {
+            if (!this.totalTimeRemaining || !this.totalTimeContainer) return;
+            const primary = this.schedules[0];
+            const isNoSchool = !!this.resolvedSchedule.noSchool;
+            if (isNoSchool || !primary || primary.length === 0) {
+                if (this.lastState.totalTimeVisible !== false) {
+                    this.totalTimeContainer.style.display = 'none';
+                    this.lastState.totalTimeVisible = false;
+                }
+                return;
+            }
+
+            const lastPeriod = primary[primary.length - 1];
+            const endSec = lastPeriod.endSec !== undefined
+                ? lastPeriod.endSec
+                : (lastPeriod.endH * 3600 + lastPeriod.endM * 60);
+            const diffSec = endSec - currentSeconds;
+
+            if (diffSec <= 0) {
+                if (this.lastState.totalTimeVisible !== false) {
+                    this.totalTimeContainer.style.display = 'none';
+                    this.lastState.totalTimeVisible = false;
+                }
+                return;
+            }
+
+            if (this.lastState.totalTimeVisible !== true) {
+                this.totalTimeContainer.style.display = 'flex';
+                this.lastState.totalTimeVisible = true;
+            }
+
+            const totalMinutes = Math.ceil(diffSec / 60);
+            const h = (totalMinutes / 60) | 0;
+            const m = totalMinutes % 60;
+            const str = `${h}h ${m}m`;
+
+            if (this.lastState.totalTimeStr !== str) {
+                this.totalTimeRemaining.textContent = str;
+                this.lastState.totalTimeStr = str;
+            }
+        }
+
+        _setBarPercent(barEl, state, pct, force) {
+            // Skip sub-pixel transform updates (< 0.05% is < 1px even on 1080p)
+            if (!force && state.pct >= 0 && Math.abs(pct - state.pct) < 0.05 && pct > 0 && pct < 100) {
+                return;
+            }
+            if (state.pct === pct && !force) return;
+            state.pct = pct;
+            const translatePct = (pct - 100).toFixed(2);
+            barEl.style.transform = `translate3d(${translatePct}%, 0, 0)`;
+        }
+
+        updateUI(force = false) {
+            const now = this.getExactNow();
+            const realNowMs = Date.now();
+
+            // Check weather expiration at most every 30s instead of every second
+            if (force || realNowMs - this._lastWeatherExpireCheck >= 30000) {
+                this._lastWeatherExpireCheck = realNowMs;
+                this.weather.checkExpiration(realNowMs);
+            }
+
+            const dayOfWeek = now.getDay();
+            const dateKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+            if (dayOfWeek !== this.lastDay || dateKey !== this.lastDateKey) {
+                this.lastDay = dayOfWeek;
+                this.lastDateKey = dateKey;
+                this.loadSchedules();
+            }
+            this.checkAutoHardRefresh();
+
+            // 1. Date with Day of Week (e.g. Mon Sep 14) - avoids Intl/toLocaleDateString overhead
+            if (this.dateDisplay) {
+                const dateNum = now.getDate();
+                if (force || this.lastDateDay !== dateNum || this.lastDayOfWeek !== dayOfWeek) {
+                    const dateStr = `${DAY_NAMES[dayOfWeek]} ${MONTH_NAMES[now.getMonth()]} ${dateNum}`;
+                    if (force || this.lastState.dateStr !== dateStr) {
+                        this.dateDisplay.textContent = dateStr;
+                        this.lastState.dateStr = dateStr;
+                    }
+                    this.lastDateDay = dateNum;
+                    this.lastDayOfWeek = dayOfWeek;
+                }
+            }
+
+            const hours = now.getHours();
+            const minutes = now.getMinutes();
+            const seconds = now.getSeconds();
+            const currentSeconds = hours * 3600 + minutes * 60 + seconds;
+            const currentSecFloat = currentSeconds + (now.getMilliseconds() / 1000);
+
+            // 2. Main Clock
+            if (this.clockDisplay) {
+                const hNum = this.clock24h ? hours : (hours % 12 || 12);
+                const hh = hNum < 10 ? '0' + hNum : '' + hNum;
+                const mm = minutes < 10 ? '0' + minutes : '' + minutes;
+                const ss = seconds < 10 ? '0' + seconds : '' + seconds;
+                const clockStr = `${hh}:${mm}:${ss}`;
+
+                if (force || this.lastState.clockStr !== clockStr) {
+                    this.clockDisplay.textContent = clockStr;
+                    this.lastState.clockStr = clockStr;
+                }
+            }
+
+            // 3. Total Time Remaining
+            this.updateTotalTimeRemaining(now, currentSeconds);
+
+            // 4. Period Updates (zero Date allocations)
+            let anyVisible = false;
+            for (let idx = 0; idx < this.schedules.length; idx++) {
+                const periods = this.schedules[idx];
+                const item = this.trackerItems[idx];
+                if (!item) continue;
+
+                const container = item.container;
+                const titleEl = item.title;
+                const barEl = item.bar;
+                const timeEl = item.time;
+                const state = this.lastState.items[idx];
+
+                if (!periods || periods.length === 0) {
+                    this.lastActivePeriods[idx] = null;
+                    if (state.urgent) {
+                        timeEl.classList.remove('urgent-minute');
+                        state.urgent = false;
+                    }
+                    if (state.translucent) {
+                        timeEl.classList.remove('pill-translucent');
+                        state.translucent = false;
+                    }
+                    if (state.display !== 'none') {
+                        container.style.display = 'none';
+                        state.display = 'none';
+                    }
+                    continue;
+                }
+
+                const dayStartSec = periods[0].startSec;
+                const dayEndSec = periods[periods.length - 1].endSec;
+
+                let shouldDisplay = true;
+                if (idx === 1 && (currentSeconds < dayStartSec || currentSeconds >= dayEndSec)) {
+                    shouldDisplay = false;
+                } else if (idx === 0 && currentSeconds >= dayEndSec) {
+                    shouldDisplay = false;
+                }
+
+                if (!shouldDisplay) {
+                    this.lastActivePeriods[idx] = null;
+                    if (state.urgent) {
+                        timeEl.classList.remove('urgent-minute');
+                        state.urgent = false;
+                    }
+                    if (state.translucent) {
+                        timeEl.classList.remove('pill-translucent');
+                        state.translucent = false;
+                    }
+                    if (state.display !== 'none') {
+                        container.style.display = 'none';
+                        state.display = 'none';
+                    }
+                    continue;
+                }
+
+                if (state.display !== 'flex') {
+                    container.style.display = 'flex';
+                    state.display = 'flex';
+                }
+                anyVisible = true;
+
+                const currentPeriod = MVHS.Schedules.findActivePeriod(periods, currentSeconds);
+                if (currentPeriod) {
+                    if (state.title !== currentPeriod.name) {
+                        titleEl.textContent = currentPeriod.name;
+                        state.title = currentPeriod.name;
+                    }
+
+                    if (this.lastActivePeriods[idx] !== currentPeriod.name) {
+                        this.lastActivePeriods[idx] = currentPeriod.name;
+                        this.triggerRipple(idx);
+                    }
+
+                    const totalSec = currentPeriod.durationSec !== undefined
+                        ? currentPeriod.durationSec
+                        : (currentPeriod.endSec - currentPeriod.startSec);
+                    const elapsedSec = currentSecFloat - currentPeriod.startSec;
+                    const ratio = totalSec > 0 ? Math.min(1, Math.max(0, elapsedSec / totalSec)) : 0;
+                    const percent = ratio * 100;
+
+                    this._setBarPercent(barEl, state, percent, force);
+
+                    const remaining = Math.max(0, Math.ceil(currentPeriod.endSec - currentSecFloat));
+                    const timeStr = MVHS.Schedules.formatTimeRemaining(remaining);
+                    if (state.time !== timeStr) {
+                        timeEl.textContent = timeStr;
+                        state.time = timeStr;
+                    }
+
+                    const isUnderMinute = remaining > 0 && remaining <= 60;
+                    if (state.urgent !== isUnderMinute) {
+                        timeEl.classList.toggle('urgent-minute', isUnderMinute);
+                        state.urgent = isUnderMinute;
+                    }
+
+                    const isLast5Percent = totalSec > 0 && ratio >= 0.95;
+                    if (state.translucent !== isLast5Percent) {
+                        timeEl.classList.toggle('pill-translucent', isLast5Percent);
+                        state.translucent = isLast5Percent;
+                    }
+                } else {
+                    this.lastActivePeriods[idx] = null;
+                    if (state.urgent) {
+                        timeEl.classList.remove('urgent-minute');
+                        state.urgent = false;
+                    }
+                    if (state.translucent) {
+                        timeEl.classList.remove('pill-translucent');
+                        state.translucent = false;
+                    }
+
+                    const nextPeriod = MVHS.Schedules.findNextPeriod(periods, currentSeconds);
+                    if (nextPeriod) {
+                        const nextTitle = `Next: ${nextPeriod.name}`;
+                        if (state.title !== nextTitle) {
+                            titleEl.textContent = nextTitle;
+                            state.title = nextTitle;
+                        }
+                        this._setBarPercent(barEl, state, 0, force);
+
+                        const remaining = Math.max(0, Math.floor(nextPeriod.startSec - currentSecFloat));
+                        const timeStr = MVHS.Schedules.formatTimeRemaining(remaining);
+                        if (state.time !== timeStr) {
+                            timeEl.textContent = timeStr;
+                            state.time = timeStr;
+                        }
+                    }
+                }
+            }
+
+            // Toggle End of Day Message
+            if (!anyVisible) {
+                if (!this.lastState.endVisible) {
+                    if (this.endMessage) this.endMessage.style.display = 'block';
+                    if (this.scheduleWrapper) this.scheduleWrapper.style.display = 'none';
+                    this.lastState.endVisible = true;
+                }
+            } else if (this.lastState.endVisible) {
+                if (this.endMessage) this.endMessage.style.display = 'none';
+                if (this.scheduleWrapper) this.scheduleWrapper.style.display = 'flex';
+                this.lastState.endVisible = false;
+            }
+        }
+
+        updateClockTooltip() {
+            if (!this.clockDisplay) return;
+            const label = this.clock24h
+                ? '24-hour mode — Click to switch to 12-hour mode'
+                : '12-hour mode — Click to switch to 24-hour mode';
+            this.clockDisplay.title = label;
+            this.clockDisplay.setAttribute('aria-label', label);
+        }
+    }
+
+    MVHS.ScheduleTracker = ScheduleTracker;
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const tracker = new ScheduleTracker();
+        global.mvhsTracker = tracker;
+        tracker.init();
+    });
+})(window);
+    </script>
 </body>
 </html>
