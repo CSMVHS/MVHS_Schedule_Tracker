@@ -2,15 +2,41 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="robots" content="noindex">
-    <meta http-equiv="refresh" content="0; url=https://csmvhs.github.io/">
-    <title>Redirecting to MVHS Schedule Tracker</title>
-    <script>
-        var rest = window.location.pathname.replace(/^\/MVHS_Schedule_Tracker\/?/i, "");
-        window.location.replace("https://csmvhs.github.io/" + rest + window.location.search + window.location.hash);
-    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Goes back to the tracker by itself after 10 seconds -->
+    <meta http-equiv="refresh" content="10; url=/">
+    <title>Page Not Found | Schedule Tracker</title>
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1.5rem;
+            padding: 1.5rem;
+            box-sizing: border-box;
+            text-align: center;
+            background: #00401e;
+            color: #ffffff;
+            font-family: 'Google Sans Flex', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+        h1 { margin: 0; font-size: clamp(2.2rem, 8vmin, 5rem); }
+        p  { margin: 0; font-size: clamp(1.1rem, 3vmin, 2rem); }
+        a {
+            padding: 0.7em 1.6em;
+            border-radius: 999px;
+            background: #b1953a;
+            color: #000000;
+            font-size: clamp(1.1rem, 3vmin, 2rem);
+            font-weight: 700;
+            text-decoration: none;
+        }
+        a:focus-visible { outline: 3px solid #ffffff; outline-offset: 4px; }
+    </style>
 </head>
 <body>
-    <p>MVHS Schedule Tracker has moved to <a href="https://csmvhs.github.io/">https://csmvhs.github.io/</a>.</p>
+    <h1>Page not found</h1>
 </body>
 </html>
